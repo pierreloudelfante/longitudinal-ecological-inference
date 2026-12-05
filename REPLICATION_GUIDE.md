@@ -172,6 +172,6 @@ This comparison establishes source consistency with that frozen portable deliver
 
 English documentation is an editorial layer. Original French filenames, runtime messages, historical documents and frozen manifests remain unchanged so that the portable package's integrity contract stays reproducible. The detailed original guide is [COMMENCER_ICI.md](COMMENCER_ICI.md).
 
-## Citation and rights
+## Author and source data
 
-Author: Pierre-Lou Delfante. Cite the repository and exact revision using [CITATION.cff](CITATION.cff). Raw data retain their providers' access and redistribution terms. The repository currently has no open-source software licence.
+Author: Pierre-Lou Delfante. Raw data retain their providers' access and redistribution terms. The repository currently has no open-source software licence.

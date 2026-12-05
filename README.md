@@ -30,6 +30,6 @@ Technical revision **v2.6** corresponds to the portable Dropbox delivery. Integr
 
 Original French filenames, frozen documentation and machine-readable contracts are retained for compatibility. See the [English guide](REPLICATION_GUIDE.md) for provenance and validation details.
 
-## Citation
+## Author and source data
 
-Pierre-Lou Delfante. Cite this repository and the exact commit used; see [CITATION.cff](CITATION.cff). Source data retain their providers' terms. No open-source software licence is currently attached to this repository.
+Pierre-Lou Delfante. Source data retain their providers' terms. No open-source software licence is currently attached to this repository.
