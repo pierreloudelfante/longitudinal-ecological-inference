@@ -13,7 +13,7 @@ The [input manifest](reproducibility/contract_v2/DONNEES_REQUISES.csv) gives eac
 
 ## Code
 
-[REPRODUIRE_TOUT.ps1](REPRODUIRE_TOUT.ps1) is the master script for v2.6. Its [dispatcher](reproducibility/replication_complete.py#L944) runs 17 stages. The map groups the main entry points by research task. The full source tree also holds dependencies, tests, and earlier workflows.
+[REPRODUIRE_TOUT.ps1](REPRODUIRE_TOUT.ps1) is the master script for v2.6. Its [dispatcher](reproducibility/replication_complete.py#L944) runs 17 stages. The map groups the main entry points by research task. This branch keeps the pipeline modules and their identified dependencies. The [complete v2.6 archive](https://github.com/pierreloudelfante/longitudinal-ecological-inference/tree/archive/v2.6-replication) retains earlier workflows, alternate estimators, and the full test suite at their original paths.
 
 | Research task | Main code in the v2.6 workflow | Produces |
 | --- | --- | --- |

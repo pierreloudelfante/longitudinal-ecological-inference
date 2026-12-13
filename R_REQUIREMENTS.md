@@ -16,4 +16,4 @@ Une bibliothèque R Windows minimale et figée est fournie dans `.cache/R/librar
 
 R lui-même n'est pas inclus : installez R 4.6.0, ou indiquez son exécutable avec `-RscriptExe`.
 
-Les scripts expérimentaux NIMBLE/CmdStan restent présents pour l'audit du projet, mais ils ne sont pas appelés par `REPRODUIRE_TOUT.ps1` et leurs bibliothèques lourdes ne sont donc pas embarquées dans ce kit.
+Les scripts expérimentaux NIMBLE/CmdStan sont conservés dans [l’archive complète v2.6](https://github.com/pierreloudelfante/longitudinal-ecological-inference/tree/archive/v2.6-replication) pour l'audit du projet, mais ils ne sont pas appelés par `REPRODUIRE_TOUT.ps1` et leurs bibliothèques lourdes ne sont donc pas embarquées dans ce kit.
