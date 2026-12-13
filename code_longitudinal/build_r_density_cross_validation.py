@@ -68,6 +68,7 @@ def _run_r(output_dir: Path, scenarios: tuple[str, ...]) -> None:
     subprocess.run(command, cwd=ROOT, env=environment, check=True)
 
 
+# The supplementary R comparison checks that each saved density uses a valid grid.
 def _validate_grid(grid: pd.DataFrame) -> pd.DataFrame:
     required = {
         "method",

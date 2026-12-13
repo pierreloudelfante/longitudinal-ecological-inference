@@ -70,6 +70,7 @@ weighted_density <- function(values, weights, bandwidth, axis) {
   if (length(values) < 2L || sum(weights) <= 0) return(rep(NA_real_, length(axis)))
   estimate <- density(
     values,
+    # Scale the positive population weights to sum to one within this plot.
     weights = weights / sum(weights),
     bw = bandwidth,
     from = min(axis),
@@ -158,6 +159,7 @@ for (method_spec in method_specs) {
   method_dir <- file.path(output_root, method_spec$folder)
   dir.create(method_dir, recursive = TRUE, showWarnings = FALSE)
 
+  # Use a common bandwidth across elections within each scenario and election family.
   series_keys <- unique(data[, c("scenario_id", "election_type")])
   bandwidth_map <- list()
   for (index in seq_len(nrow(series_keys))) {

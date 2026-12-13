@@ -527,6 +527,7 @@ def capture_report_source() -> dict[str, Any]:
     return payload
 
 
+# Capture defines reference evidence. A replication run uses the existing frozen reference.
 def capture(raw_dir: Path) -> dict[str, Any]:
     GENERATED.mkdir(parents=True, exist_ok=True)
     python_lock = capture_python_lock()

@@ -23,6 +23,7 @@ from .spec_registry import (
 from .utils import file_sha256, largest_remainder_round, write_json
 
 
+# X, N, and Y prefixes are the shared schema contract consumed by every estimator.
 def x_columns(spec: ScenarioSpec) -> tuple[str, ...]:
     return tuple(f"X__{label}" for label in spec.social_groups)
 
@@ -57,6 +58,7 @@ def read_panel(sample_size: int = 3000, *, panel_path: Path | None = None) -> pd
         else pd.read_csv(path, dtype={"unit_id": "string"})
     )
     panel["unit_id"] = panel["unit_id"].astype("string")
+    # Compatibility aliases normalize older panel artifacts before enforcing current invariants.
     if "panel_id" not in panel and "sample_id" in panel:
         panel["panel_id"] = panel["sample_id"]
     if "sample_id" not in panel and "panel_id" in panel:
@@ -221,6 +223,7 @@ def _validate_electoral_denominators(
 
 def _vote_values(row: pd.Series, election: ElectionSpec, scenario: ScenarioSpec) -> np.ndarray:
     denominator = int(row["N_g"])
+    # Political cells are constructed only after raw source margins pass the scenario-specific audit.
     if scenario.vote_definition == "abstention":
         raw = np.array([float(row["inscrits"] - row["votants"]), float(row["votants"])])
     elif scenario.vote_definition == "left":
@@ -246,10 +249,12 @@ def _vote_values(row: pd.Series, election: ElectionSpec, scenario: ScenarioSpec)
 
 def _social_values(row: pd.Series, scenario: ScenarioSpec) -> np.ndarray:
     group_values = [sum(float(row[component]) for component in components) for components in scenario.social_groups.values()]
+    # Largest-remainder rounding preserves non-negativity while forcing exact integer closure to N_g.
     return largest_remainder_round(group_values, int(row["N_g"]))
 
 
 def validate_model_ready(df: pd.DataFrame, scenario: ScenarioSpec) -> dict[str, float | int]:
+    # These are estimator preconditions, so any violation stops artifact creation immediately.
     if df.empty:
         raise ValueError(f"{scenario.scenario_id}: model-ready table is empty")
     if df["unit_id"].duplicated().any():
@@ -303,6 +308,7 @@ def _reuse_prepared_full_panel(
         return None
 
     full_manifest = json.loads(full_manifest_path.read_text(encoding="utf-8"))
+    # Reuse is fail-closed: both source bytes and the complete scenario definition must still match.
     current_hashes = {
         election.archive_name: file_sha256(RAW_ARCHIVES / election.archive_name),
         "socio_csp_csv.zip": file_sha256(RAW_ARCHIVES / "socio_csp_csv.zip"),
@@ -328,6 +334,7 @@ def _reuse_prepared_full_panel(
     sample_id = str(panel["sample_id"].iloc[0])
     included["sample_id"] = sample_id
     included = included.sort_values("sample_rank").reset_index(drop=True)
+    # Revalidate the subset because provenance matching alone does not prove table-level closure.
     checks = validate_model_ready(included, scenario)
 
     if full_exclusions_path.exists():
@@ -449,6 +456,7 @@ def _reuse_verified_exact_cache(
         "rn_columns": list(election.rn_columns),
         "panel_source_sha256": file_sha256(effective_panel_path),
     }
+    # The transfer cache must match design metadata, panel bytes, and output bytes before it is read.
     mismatches = {
         key: {"expected": value, "observed": manifest.get(key)}
         for key, value in expected.items()
@@ -520,6 +528,7 @@ def prepare_model_ready(
     settings = load_settings(settings_path)
     tolerance = float(settings["data"]["political_partition_tolerance"])
     panel = read_panel(sample_size, panel_path=panel_path).sort_values("sample_rank").copy()
+    # Portable cache reuse requires an explicit opt-in and never silently replaces raw preparation.
     allow_verified_cache = os.environ.get(
         "LONGITUDINAL_ALLOW_VERIFIED_MODEL_READY_CACHE",
         "",
@@ -551,6 +560,7 @@ def prepare_model_ready(
     electoral_selected = electoral.loc[
         electoral["unit_id"].astype(str).isin(selected_ids)
     ].copy()
+    # Validate selected raw margins before merges, exclusions, rounding, or derived-cell construction.
     transversal_denominator_validation = _validate_electoral_denominators(
         electoral_selected,
         election,
@@ -576,6 +586,7 @@ def prepare_model_ready(
     if scenario.vote_definition == "rn":
         reasons = _reason_append(reasons, merged[list(election.rn_columns)].isna().any(axis=1), "rn_vote_missing")
     merged["exclusion_reason"] = reasons
+    # Exclusions remain explicit records rather than disappearing through an inner join.
     included = merged.loc[merged["exclusion_reason"].eq("")].copy()
     included["N_g"] = included[denominator_col].round().astype("int64")
 
@@ -634,6 +645,7 @@ def prepare_model_ready(
         "political_partition_strategy",
     ]
     included = included.loc[:, keep].sort_values("sample_rank").reset_index(drop=True)
+    # Final validation checks the exact serialized estimator schema after all transformations.
     checks = validate_model_ready(included, scenario)
 
     exclusions = merged.loc[merged["exclusion_reason"].ne(""), ["unit_id", "sample_rank", "exclusion_reason"]].copy()
@@ -647,6 +659,7 @@ def prepare_model_ready(
     included.to_parquet(output_path, index=False)
     included.to_csv(output_path.with_suffix(".csv"), index=False, encoding="utf-8-sig")
     exclusions.to_csv(output_path.with_name(output_path.stem + "__excluded.csv"), index=False, encoding="utf-8-sig")
+    # The sidecar binds design choices, validation evidence, sources, panel, and output provenance.
     manifest = {
         "election_id": election.election_id,
         "scenario_id": scenario.scenario_id,
@@ -687,6 +700,7 @@ def prepare_model_ready(
 def build_presence_ledger(sample_size: int = 3000) -> pd.DataFrame:
     panel = read_panel(sample_size).sort_values("sample_rank")
     rows: list[pd.DataFrame] = []
+    # Presence is recorded for every fixed panel unit and election, including explicit absences.
     for election in ELECTIONS:
         available = set(load_election(election)["unit_id"].astype(str))
         part = panel[["unit_id", "sample_id", "sample_rank"]].copy()

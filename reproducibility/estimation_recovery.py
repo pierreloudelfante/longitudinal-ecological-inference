@@ -129,6 +129,7 @@ def execute_estimation_batch(items, *, batch_name, key_fn, run, state_dir, retry
     suffix = hashlib.sha256(batch_name.encode("utf-8")).hexdigest()[:12]
     slug = re.sub(r"[^A-Za-z0-9_-]", "_", batch_name)[:60] or "batch"
     path = Path(state_dir) / "estimation_batches" / f"{slug}_{suffix}.json"
+    # A resumed batch must contain the same ordered work items as its saved receipt.
     if path.exists():
         report = json.loads(path.read_text(encoding="utf-8"))
         if (report.get("schema_version") != "estimation_recovery_v1"

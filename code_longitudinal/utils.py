@@ -15,6 +15,7 @@ import pandas as pd
 
 
 VALID_COMMUNE_RE = re.compile(r"^(?:\d{5}|2[AB]\d{3})$")
+# Paris, Lyon, and Marseille can appear as whole cities or arrondissements across source vintages.
 PLM_WHOLE = {"75056", "69123", "13055"}
 PLM_ARM_TO_WHOLE = {
     **{f"751{i:02d}": "75056" for i in range(1, 21)},
@@ -48,6 +49,7 @@ def apply_plm_whole(df: pd.DataFrame, *, unit_col: str = "unit_id") -> pd.DataFr
     out[unit_col] = out[unit_col].map(normalize_unit_id)
     parents = out[unit_col].map(plm_parent)
     whole_present = set(out.loc[out[unit_col].isin(PLM_WHOLE), unit_col])
+    # Prefer an existing whole-city row so counts are never double-counted with its arrondissements.
     drop_arm = out[unit_col].isin(PLM_ARM_TO_WHOLE) & parents.isin(whole_present)
     out = out.loc[~drop_arm].copy()
     out[unit_col] = out[unit_col].map(plm_parent)
@@ -78,6 +80,7 @@ def largest_remainder_round(values: Iterable[float], target: int) -> np.ndarray:
     floors = np.floor(scaled + 1e-12).astype(int)
     diff = int(target - floors.sum())
     if diff > 0:
+        # Stable sorting makes equal-remainder tie breaking deterministic in source order.
         order = np.argsort(-(scaled - floors), kind="mergesort")
         floors[order[:diff]] += 1
     elif diff < 0:
@@ -96,6 +99,7 @@ def write_json(path: Path, payload: Any) -> None:
 
 def file_sha256(path: Path) -> str:
     digest = hashlib.sha256()
+    # Stream large research artifacts so integrity checks do not depend on available memory.
     with path.open("rb") as handle:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
             digest.update(chunk)
@@ -112,6 +116,7 @@ def portable_path(path: Path, *, root: Path) -> str:
 
 
 def canonical_hash(payload: Any) -> str:
+    # Sorted compact JSON gives logically identical metadata the same reproducibility key.
     blob = json.dumps(payload, sort_keys=True, ensure_ascii=True, default=str, separators=(",", ":"))
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()
 

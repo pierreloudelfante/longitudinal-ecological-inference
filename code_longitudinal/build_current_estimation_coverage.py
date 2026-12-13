@@ -62,6 +62,7 @@ def _krt_attempts() -> pd.DataFrame:
 
 def build_coverage() -> dict[str, object]:
     scope = get_scope()
+    # Use the combined table after the RxC extension is available; early progress uses the baseline table.
     nls_path = NLS_292 if NLS_292.exists() else NLS_270
     nls = scope.filter_frame(pd.read_parquet(nls_path))
     nls_pair = (

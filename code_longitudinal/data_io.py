@@ -71,6 +71,7 @@ def _apply_plm_non_additive(df: pd.DataFrame, *, value_column: str, mode: str) -
     out["unit_id"] = out["unit_id"].map(normalize_unit_id)
     parents = out["unit_id"].map(plm_parent)
     whole_present = set(out.loc[out["unit_id"].isin(PLM_WHOLE), "unit_id"])
+    # When a whole-city row exists, arrondissement rows are discarded to prevent double representation.
     drop_arm = out["unit_id"].isin(PLM_ARM_TO_WHOLE) & parents.isin(whole_present)
     out = out.loc[~drop_arm].copy()
     out["unit_id"] = out["unit_id"].map(plm_parent)
@@ -85,6 +86,7 @@ def _apply_plm_non_additive(df: pd.DataFrame, *, value_column: str, mode: str) -
 
 def _archive_member(archive: Path, member_name: str) -> str:
     with zipfile.ZipFile(archive) as zipped:
+        # Requiring one basename match prevents a silent choice between duplicate archive members.
         matches = [
             name
             for name in zipped.namelist()
@@ -121,6 +123,7 @@ def _stable_unit_id(df: pd.DataFrame) -> pd.Series:
     if "codecommune2" not in df:
         return base
     mapped = df["codecommune2"].map(normalize_unit_id)
+    # Prefer the harmonized identifier only when it is structurally valid; otherwise retain the source key.
     return mapped.where(mapped.map(is_valid_unit_id), base)
 
 
@@ -155,6 +158,7 @@ def load_election(spec: ElectionSpec) -> pd.DataFrame:
     if missing:
         raise ValueError(f"{spec.election_id}: missing electoral columns {sorted(missing)}")
     df = read_zip_csv(spec.archive_name, spec.member_name, usecols=usecols)
+    # Capture raw-key diagnostics before harmonization can merge or remove source rows.
     raw_rows = int(len(df))
     raw_ids = df["codecommune"].map(normalize_unit_id)
     raw_valid_ids = raw_ids.map(is_valid_unit_id)
@@ -222,6 +226,7 @@ def load_geography_reference(reference_year: int = 2022) -> pd.DataFrame:
         out["commune_name_election"] = ""
     source_department = out["department_csp"].map(normalize_department)
     election_department = out["department_election"].map(normalize_department)
+    # Geography uses source fields first and labels the rare identifier-derived fallback explicitly.
     out["department"] = source_department.where(source_department.ne(""), election_department)
     fallback = out["unit_id"].map(department_from_unit_id)
     out["geography_source"] = np.where(out["department"].ne(""), "source_reference", "unit_id_fallback")
@@ -278,6 +283,7 @@ def _load_optional_year_value(
         if not finite.empty and float(finite.min()) < 0:
             raise ValueError(f"{selected}: negative share values")
         maximum = float(finite.max()) if not finite.empty else 0.0
+        # Detect fraction versus percentage scale from bounded source values, then enforce [0, 1].
         if maximum <= 1.0 + 1e-12:
             normalization = "fraction_0_1"
         elif maximum <= 100.0 + 1e-12:
@@ -322,6 +328,7 @@ def load_covariates(year: int) -> pd.DataFrame:
 
 
 def load_reference_universe(election_2022: ElectionSpec) -> pd.DataFrame:
+    # Inner joins define an outcome-blind universe with complete 2022 electoral and social sources.
     electoral = load_election(election_2022)[["unit_id", "inscrits"]]
     csp = load_csp(2022)
     vbbm = load_vbbm(2022)

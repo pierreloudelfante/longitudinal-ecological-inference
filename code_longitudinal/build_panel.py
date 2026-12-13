@@ -67,6 +67,7 @@ def build_panel(settings_path: Path | None = None) -> dict[str, object]:
     accepted_checks: pd.DataFrame | None = None
     accepted_pilot_checks: pd.DataFrame | None = None
     accepted_seed: int | None = None
+    # A deterministic seed ladder searches for the first draw meeting predeclared balance limits.
     for attempt in range(int(panel_settings["max_attempts"])):
         seed = int(panel_settings["panel_seed"]) + attempt
         order = np.random.default_rng(seed).permutation(len(universe))
@@ -79,6 +80,7 @@ def build_panel(settings_path: Path | None = None) -> dict[str, object]:
             max_category_gap=float(panel_settings["max_abs_category_gap"]),
         )
         pilot_candidate = candidate.iloc[:pilot_size]
+        # The primary panel is a prefix of the master draw, so both sizes must pass independently.
         pilot_checks = compute_balance_checks(universe, pilot_candidate)
         pilot_summary = balance_summary(
             pilot_checks,
@@ -108,6 +110,7 @@ def build_panel(settings_path: Path | None = None) -> dict[str, object]:
     accepted.insert(1, "sample_id", sample_id)
     accepted.insert(2, "sample_seed", accepted_seed)
     accepted["included_panel_3000"] = True
+    # Preserving draw order makes the 2,000-unit panel exactly nested and reproducible.
     pilot = accepted.iloc[:pilot_size].copy()
     pilot["sample_id"] = f"panel_2000_nested_seed_{accepted_seed}"
     pilot["included_panel_2000"] = True
@@ -146,6 +149,7 @@ def build_panel(settings_path: Path | None = None) -> dict[str, object]:
             name: file_sha256(RAW_ARCHIVES / name)
             for name in ("political_leg_2022_csv.zip", "socio_csp_csv.zip", "socio_agl_csv.zip")
         },
+        # No electoral outcome enters the draw or its balance criteria.
         "selection_is_outcome_blind": True,
     }
     write_json(PANEL_DIR / "panel_manifest.json", manifest)

@@ -24,6 +24,7 @@ def compute_balance_checks(
         u = pd.to_numeric(universe[column], errors="coerce").dropna()
         s = pd.to_numeric(sample[column], errors="coerce").dropna()
         universe_sd = float(u.std(ddof=0))
+        # Standardizing by the universe spread makes mean gaps comparable across covariates.
         smd = float((s.mean() - u.mean()) / universe_sd) if universe_sd > 0 else 0.0
         row: dict[str, object] = {
             "variable": column,
@@ -38,6 +39,7 @@ def compute_balance_checks(
             "universe_proportion": np.nan,
             "sample_proportion": np.nan,
             "proportion_difference": np.nan,
+            # KS distance is retained as distributional evidence even though acceptance uses declared thresholds.
             "ks_distance": float(ks_2samp(u, s).statistic),
         }
         for q in QUANTILES:
@@ -46,6 +48,7 @@ def compute_balance_checks(
             row[f"sample_{suffix}"] = float(s.quantile(q))
         rows.append(row)
     for column in categorical:
+        # Taking the union of levels exposes categories that disappear from either side of the comparison.
         levels = sorted(set(universe[column].dropna().astype(str)) | set(sample[column].dropna().astype(str)))
         for level in levels:
             up = float(universe[column].astype(str).eq(level).mean())
@@ -75,6 +78,7 @@ def balance_summary(checks: pd.DataFrame, *, max_smd: float, max_category_gap: f
     categorical = checks.loc[checks["variable_type"].eq("categorical"), "proportion_difference"].abs()
     categorical_rows = checks.loc[checks["variable_type"].eq("categorical")]
     large_categories = categorical_rows["universe_proportion"].ge(0.005)
+    # Material universe categories must remain represented, not merely pass an aggregate gap threshold.
     no_empty = bool((categorical_rows.loc[large_categories, "sample_proportion"] > 0).all())
     observed_smd = float(continuous.max()) if len(continuous) else 0.0
     observed_gap = float(categorical.max()) if len(categorical) else 0.0

@@ -123,6 +123,7 @@ def consolidate(
     scenarios = tuple(scenario for scenario in scenarios if scenario in scope_scenarios)
     if output_scope == "all_2x2" and set(scenarios) != scope_scenarios:
         raise ValueError("all_2x2 output scope requires every scoped 2x2 scenario")
+    # Derive coverage from the study scope so stray runs from other scopes stay out of the tables.
     expected_pair_set = {pair for pair in scope.pairs if pair[1] in scenarios}
     expected_by_scenario = {scenario: sum(pair[1] == scenario for pair in expected_pair_set)
                             for scenario in scenarios}

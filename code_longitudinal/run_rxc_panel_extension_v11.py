@@ -80,6 +80,7 @@ def eligible_deferred_pairs(
     for column in REQUIRED_TRUE:
         normalized[column] = _as_bool(normalized[column])
 
+    # Admit only pairs explicitly deferred for panel extension and already cleared by both raw and model-ready closure audits.
     bad = normalized.loc[
         normalized["in_panel_2000"]
         | ~normalized["panel_raw_closure_within_tolerance"]
@@ -128,6 +129,7 @@ def validate_prepared_pair(
     prepared["unit_id"] = prepared["unit_id"].astype("string")
     panel_ids = panel["unit_id"].astype("string").tolist()
     prepared_ids = prepared.sort_values("sample_rank")["unit_id"].tolist()
+    # Exact membership and ordering keep RxC estimates comparable to every other model on the fixed panel.
     if len(prepared) != sample_size or prepared["unit_id"].nunique() != sample_size:
         raise AssertionError(
             f"{election_id}/{scenario_id}: expected {sample_size} unique rows, observed {len(prepared)}"
@@ -164,6 +166,7 @@ def _existing_success_run_id(election_id: str, scenario_id: str) -> str:
     registry = read_registry()
     if registry.empty:
         raise LookupError(f"no execution registry entry for {election_id}/{scenario_id}")
+    # Reuse only a complete 2,000-municipality Rosen NLS fit for the same election-scenario pair.
     matches = registry.loc[
         registry["stage"].eq("nls-longitudinal")
         & registry["status"].eq("success")

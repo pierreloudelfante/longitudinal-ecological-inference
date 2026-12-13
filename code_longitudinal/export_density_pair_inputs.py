@@ -45,6 +45,7 @@ def export_one(method: str, source: Path) -> dict[str, object]:
     pacsv.write_csv(table, output)
 
     values = {name: table[name].to_pylist() for name in ["election_id", "scenario_id", "b1_mean", "b2_mean"]}
+    # Record how many municipality estimates are usable for each axis of each density plot.
     counts: dict[tuple[str, str], list[int]] = defaultdict(lambda: [0, 0, 0])
     for election_id, scenario_id, b1, b2 in zip(
         values["election_id"],

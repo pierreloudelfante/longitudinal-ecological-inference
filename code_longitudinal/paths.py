@@ -5,6 +5,7 @@ from pathlib import Path
 
 
 _DEFAULT_ROOT = Path(__file__).resolve().parents[1]
+# Environment overrides make the same code portable without embedding a researcher's machine paths.
 ROOT = Path(os.environ.get("LONGITUDINAL_PROJECT_ROOT", _DEFAULT_ROOT)).expanduser().resolve()
 PART2_ROOT = ROOT.parent
 _DEFAULT_RAW_ARCHIVES = PART2_ROOT / "pour_moi_avec_data" / "data" / "raw" / "archives"
@@ -22,6 +23,7 @@ CACHE_DIR = ROOT / ".cache"
 
 
 def ensure_runtime_dirs() -> None:
+    # Keeping third-party caches under the project root avoids hidden state in user-level directories.
     for path in (
         PANEL_DIR,
         OUTPUT_DIR,

@@ -173,6 +173,7 @@ def _validate_source_tables() -> dict[str, object]:
 
 
 def _normalize_results() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    # Align the three methods to one table while retaining each estimate's source and diagnostics.
     python = pd.read_parquet(PYTHON_AGGREGATE)
     r_ei = pd.read_parquet(R_AGGREGATE)
     nls = pd.read_parquet(NLS_RESULTS)
@@ -629,6 +630,7 @@ def _write_tree() -> None:
 
 
 def prepare() -> dict[str, object]:
+    # Validate the inputs before replacing the temporary delivery directory.
     validation = _validate_source_tables()
     _safe_reset_candidate()
     _copy_canonical_sources()

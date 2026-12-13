@@ -83,6 +83,7 @@ def begin_run(
     force: bool = False,
 ) -> RunHandle | None:
     ensure_runtime_dirs()
+    # Hashing parameters together with input bytes makes resume conditional on the full computational identity.
     inputs = {str(path): file_sha256(path) for path in input_paths if path.exists() and path.is_file()}
     payload = {"stage": stage, "parameters": parameters, "inputs": inputs}
     run_key = canonical_hash(payload)
@@ -120,6 +121,7 @@ def finish_run(
     manifest = dict(handle.payload)
     manifest.update(metadata or {})
     manifest.update({"status": status, "finished_at_utc": finished, "error": error})
+    # Persist detailed run evidence before appending its summary to the cross-run ledger.
     write_json(handle.run_dir / "manifest.json", manifest)
     row = {
         "run_id": handle.run_id,

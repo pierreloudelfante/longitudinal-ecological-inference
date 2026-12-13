@@ -43,6 +43,7 @@ CONTRACT = ROOT / "reproducibility" / "contract_v2"
 STATE_DIR = ROOT / ".runtime" / ("replication_v2" if get_scope().is_full else "replication_court")
 LIGHT = ROOT / "work" / "longitudinal_2000_release_professeur_candidate"
 SCENARIOS = ("H0A", "H0B", "H0C", "H1", "H2", "H3", "H4", "H5", "H6", "H7")
+# Resume state and log numbering follow this order from panel construction through verification and packaging.
 STAGES = (
     "panel", "prepare", "nls270", "krt240", "canonical52", "consolidate240",
     "r240", "r_consolidate", "nls_rxc22", "coverage", "covariates960",
@@ -947,6 +948,7 @@ def worker(stage: str) -> None:
     from code_longitudinal.build_longitudinal_panel import PANEL_PATH, load_longitudinal_panel_manifest
     from code_longitudinal.spec_registry import ELECTIONS, SCENARIOS as SPECS, ELECTION_BY_ID, SCENARIO_BY_ID, scenario_is_allowed
     scope = get_scope()
+    # Downstream workers use the identity of the panel validated in the first stage.
     if stage != "panel":
         activate_runtime_panel_hash()
     if stage == "panel":
@@ -1339,6 +1341,7 @@ def _run_pipeline(raw_dir: Path, rscript: str, browser: str,
             if p.is_file() and p.suffix.lower() in {".py", ".ps1", ".r"}}
     if (ROOT / "REPRODUIRE_TOUT.ps1").is_file():
         code["REPRODUIRE_TOUT.ps1"] = digest(ROOT / "REPRODUIRE_TOUT.ps1")
+    # Resume completed work only when the inputs, scope, executable code, contracts and Python lock still match.
     fingerprint = stable_hash({"raw": raw["fingerprint"], "scope": get_scope().as_dict(),
                                "contracts": {p.relative_to(CONTRACT).as_posix(): digest(p) for p in CONTRACT.rglob("*") if p.is_file()},
                                "code": code, "orchestrator": digest(Path(__file__)),
@@ -1359,6 +1362,7 @@ def _run_pipeline(raw_dir: Path, rscript: str, browser: str,
         state.update(status="running", current_stage=stage)
         state.pop("error", None)
         write_json(state_path, state)
+        # Give each stage its own process and log so failures can be located before resuming.
         log = STATE_DIR / f"{STAGES.index(stage)+1:02d}_{stage}.log"
         cmd = [sys.executable, "-m", "reproducibility.replication_complete", "worker", "--stage", stage]
         print(f"ETAPE {STAGES.index(stage)+1}/{len(STAGES)} {stage}; perimetre={get_scope().name}, "

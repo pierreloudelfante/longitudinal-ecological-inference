@@ -18,6 +18,7 @@ from .utils import file_sha256, portable_path
 
 
 def _diagnostic_status(success: bool, rank: int, n_parameters: int, condition: float) -> str:
+    # Optimizer success alone is insufficient: rank loss or severe conditioning signals weakly identified coefficients.
     if not success or not np.isfinite(condition) or condition > 1e12:
         return "fail"
     if rank < n_parameters or condition > 1e8:
@@ -84,6 +85,7 @@ def run_nls(
             z_mean = z_raw.mean(axis=0)
             z_scale = z_raw.std(axis=0, ddof=0)
             z_scale = np.where(z_scale > 0, z_scale, 1.0)
+            # Standardization improves numerical comparability while preserving the original mean and scale for audit.
             z = (z_raw - z_mean) / z_scale
         else:
             fit_frame = frame.copy()
@@ -104,6 +106,7 @@ def run_nls(
             random_seed=int(nls_settings["random_seed"]),
         )
         pi, fitted = probabilities(best.x, x, z, t.shape[1])
+        # Aggregate with group population counts so estimates describe group members rather than the average municipality.
         aggregates = aggregate_probabilities(x, n, pi)
         standard_errors, sandwich = sandwich_standard_errors(best.x, data)
         elapsed = time.perf_counter() - started

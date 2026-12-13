@@ -38,6 +38,7 @@ AUDIT_MANIFEST_PATH = AUDIT_DIR / "audit_manifest.json"
 
 def _semicolon_reasons(items: list[tuple[pd.Series, str]], index: pd.Index) -> pd.Series:
     reasons = pd.Series("", index=index, dtype="string")
+    # Keep every applicable exclusion cause instead of stopping at the first failure.
     for mask, label in items:
         mask = mask.reindex(index, fill_value=False).fillna(False)
         blank = reasons.eq("")
@@ -53,6 +54,7 @@ def _scenario_political_valid(
     tolerance: float,
 ) -> tuple[pd.Series, pd.Series]:
     index = frame.index
+    # Scenario admissibility is checked on raw margins before any rounding or complement construction.
     expressed = pd.to_numeric(frame["exprimes"], errors="coerce")
     registered = pd.to_numeric(frame["inscrits"], errors="coerce")
     voters = pd.to_numeric(frame["votants"], errors="coerce")
@@ -112,6 +114,7 @@ def _audit_one_election(
 ) -> tuple[pd.DataFrame, dict[str, object], list[dict[str, object]]]:
     electoral = load_election(election).copy()
     csp = load_csp(election.year)[["unit_id", *CSP_GROUPS]].copy()
+    # Left joins retain the fixed reference universe, making historical absence an auditable state.
     merged = universe[["unit_id", "vbbm"]].merge(
         electoral,
         on="unit_id",
@@ -142,11 +145,13 @@ def _audit_one_election(
     csp_complete = csp_present & csp_numeric.notna().all(axis=1)
     csp_nonnegative = csp_numeric.ge(-tolerance).all(axis=1)
     csp_total = csp_numeric.sum(axis=1, min_count=len(CSP_GROUPS))
+    # Social margins are validated independently of any particular political scenario.
     social_valid = csp_complete & csp_nonnegative & csp_total.gt(0)
 
     allowed_scenarios: list[str] = []
     unit_scenario_valid: dict[str, pd.Series] = {}
     run_rows: list[dict[str, object]] = []
+    # Registry permission and source-data admissibility remain separate facts in the run plan.
     for scenario in SCENARIOS:
         if not scenario_is_allowed(scenario, election):
             continue
@@ -161,6 +166,7 @@ def _audit_one_election(
         unit_scenario_valid[scenario.scenario_id] = valid
         source_partition_valid = True
         preparation_reason = ""
+        # RXC consumes all five source blocks, so a gap cannot be hidden in a residual category.
         if scenario.vote_definition == "five_blocks" and bool((raw_gap.loc[source_present] > tolerance).any()):
             source_partition_valid = False
             preparation_reason = "source_five_block_partition_gap_exceeds_tolerance"
@@ -185,6 +191,7 @@ def _audit_one_election(
 
     h0a_valid = unit_scenario_valid["H0A"]
     h1_valid = unit_scenario_valid["H1"]
+    # At each election, panel-core membership requires both participation and left-vote admissibility.
     panel_core = h0a_valid & h1_valid
     admissible_text = pd.Series("", index=merged.index, dtype="string")
     for scenario_id in allowed_scenarios:
@@ -193,6 +200,7 @@ def _audit_one_election(
         admissible_text.loc[mask & blank] = scenario_id
         admissible_text.loc[mask & ~blank] = admissible_text.loc[mask & ~blank] + ";" + scenario_id
     reasons = _semicolon_reasons(
+        # These labels form the unit-election audit trail used to explain panel attrition.
         [
             (~source_present, "election_absent_after_stable_id_policy"),
             (source_present & ~complete_margins, "electoral_margins_incomplete"),
@@ -292,6 +300,7 @@ def build_longitudinal_audit(settings_path: Path | None = None) -> dict[str, obj
     presence = pd.concat(audit_parts, ignore_index=True)
     inventory = pd.DataFrame(inventory_rows).sort_values(["year", "election_type", "election_id"])
     run_plan = pd.DataFrame(run_rows).sort_values(["year", "election_type", "election_id", "scenario_id"])
+    # Cardinality and key assertions guard the declared design before any artifact is published.
     if len(inventory) != 26:
         raise AssertionError(f"expected 26 elections, found {len(inventory)}")
     if len(run_plan) != 292:
@@ -303,6 +312,7 @@ def build_longitudinal_audit(settings_path: Path | None = None) -> dict[str, obj
     inventory.to_csv(INVENTORY_PATH.with_suffix(".csv"), index=False, encoding="utf-8-sig")
     run_plan.to_parquet(RUN_PLAN_PATH, index=False)
     run_plan.to_csv(RUN_PLAN_PATH.with_suffix(".csv"), index=False, encoding="utf-8-sig")
+    # A strict unit must satisfy the panel-core rule in every registered election.
     strict_units = int(
         presence.groupby("unit_id", sort=False)["panel_core_admissible"].agg(lambda values: bool(values.all())).sum()
     )

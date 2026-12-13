@@ -129,6 +129,7 @@ def _reference_tables(archive: Path, scratch: Path, scope) -> tuple[dict[str, in
             raw = stream.read(entry["path"])
             if hashlib.sha256(raw).hexdigest() != entry["sha256"]:
                 raise ValueError("Fixed reference member hash mismatch: " + entry["path"])
+            # Check the archived file hash before selecting rows for the bounded comparison.
             frame = scope.filter_frame(pd.read_parquet(io.BytesIO(raw)))
             if len(frame) != entry["parquet"]["rows"]:
                 raise ValueError("Projected reference table row count mismatch: " + entry["path"])

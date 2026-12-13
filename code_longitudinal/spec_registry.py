@@ -15,6 +15,7 @@ SPEC_VERSION = "longitudinal_2000_v1"
 HARMONIZATION_VERSION = "stable_unit_geography_v1"
 
 
+# Frozen records prevent downstream stages from mutating the declared research design in place.
 @dataclass(frozen=True)
 class ElectionSpec:
     election_id: str
@@ -42,6 +43,7 @@ LEGISLATIVE_YEARS = (1962, 1967, 1968, 1973, 1978, 1981, 1986, 1988, 1993, 1997,
 PRESIDENTIAL_YEARS = (1965, 1969, 1974, 1981, 1988, 1995, 2002, 2007, 2012, 2017, 2022)
 
 RN_LEGISLATIVE = {**{year: ("voixFN",) for year in LEGISLATIVE_YEARS if 1986 <= year <= 2017}, 2022: ("voixRN",)}
+# Party-column names change across source vintages, so availability is declared election by election.
 RN_PRESIDENTIAL = {
     1988: ("voixLEPEN",),
     1995: ("voixLEPEN",),
@@ -87,11 +89,13 @@ ELECTION_BY_ID = {item.election_id: item for item in ELECTIONS}
 
 
 def _binary_groups(target: tuple[str, ...]) -> Mapping[str, tuple[str, ...]]:
+    # Deriving the complement from the canonical CSP set guarantees an exhaustive two-cell partition.
     complement = tuple(group for group in CSP_GROUPS if group not in target)
     return {"target_group": target, "complement_group": complement}
 
 
 SCENARIOS = (
+    # This registry is the single source for margins, denominators, historical scope, and model families.
     ScenarioSpec("H0A", "2x2", _binary_groups(("ouvr", "empl")), ("abstention", "participation"), "abstention", "registered", 1962, MODEL_2X2_KEYS),
     ScenarioSpec("H0B", "2x2", _binary_groups(("ouvr",)), ("abstention", "participation"), "abstention", "registered", 1962, MODEL_2X2_KEYS),
     ScenarioSpec("H0C", "2x2", _binary_groups(("empl",)), ("abstention", "participation"), "abstention", "registered", 1962, MODEL_2X2_KEYS),
@@ -109,6 +113,7 @@ SCENARIO_BY_ID = {item.scenario_id: item for item in SCENARIOS}
 
 
 def scenario_is_allowed(scenario: ScenarioSpec, election: ElectionSpec) -> bool:
+    # Eligibility reflects historical source availability, not success or failure of later estimation.
     if election.year < scenario.min_year:
         return False
     if scenario.vote_definition == "rn" and not election.rn_columns:
@@ -118,6 +123,7 @@ def scenario_is_allowed(scenario: ScenarioSpec, election: ElectionSpec) -> bool:
 
 def planned_run_rows() -> list[dict[str, object]]:
     rows: list[dict[str, object]] = []
+    # Materialize the declared election-scenario-model cross-product before any jobs are launched.
     for election in ELECTIONS:
         for scenario in SCENARIOS:
             if not scenario_is_allowed(scenario, election):

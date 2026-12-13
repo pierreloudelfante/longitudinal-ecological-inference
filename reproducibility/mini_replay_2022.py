@@ -19,6 +19,7 @@ def main() -> None:
         del arguments[index:index + 2]
     if "--scope" in arguments:
         raise SystemExit("Ce point d'entree ancien impose le perimetre court")
+    # Use the current estimator workflow with the bounded scope for older commands.
     os.environ["LONGITUDINAL_REPLICATION_SCOPE"] = "court"
     sys.argv = ["reproducibility.replication_complete", *arguments, "--scope", "court"]
     from reproducibility.replication_complete import main as production_main

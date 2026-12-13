@@ -210,6 +210,7 @@ def numeric_comparison(
 ) -> dict[str, Any]:
     ref = pd.to_numeric(reference[column], errors="coerce").to_numpy(dtype=float)
     cand = pd.to_numeric(candidate[column], errors="coerce").to_numpy(dtype=float)
+    # Missing values must occupy the same positions before finite estimates are compared.
     both_nan = np.isnan(ref) & np.isnan(cand)
     one_nan = np.isnan(ref) ^ np.isnan(cand)
     invalid_numeric = ((reference[column].notna().to_numpy() & np.isnan(ref))
@@ -224,6 +225,7 @@ def numeric_comparison(
     rtol = float(rule.get("rtol", 0.0))
     allowed = np.zeros(ref.shape, dtype=float)
     allowed[finite] = atol + rtol * np.abs(ref[finite])
+    # For selected estimates, the policy also allows a fraction of the reference interval width.
     width_columns = rule.get("width_columns")
     if width_columns:
         lower = pd.to_numeric(reference[width_columns[0]], errors="coerce").to_numpy(dtype=float)

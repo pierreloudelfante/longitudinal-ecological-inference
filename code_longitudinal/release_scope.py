@@ -59,6 +59,7 @@ class ReleaseScope:
 
     @property
     def expected_krt_pairs(self) -> int:
+        # Derive output counts from the declared scope so release checks cannot drift from its scenario list.
         return self.expected_elections * len(self.krt_scenarios)
 
     @property
@@ -106,6 +107,7 @@ def stable_run_seed(
 ) -> int:
     if derivation_version != SEED_DERIVATION_VERSION:
         raise ValueError(f"Unknown seed derivation version: {derivation_version}")
+    # A cryptographic mapping gives every pair a stable, order-independent seed without sharing random streams.
     payload = f"{int(base_seed)}|{spec_version}|{scenario_id}|{election_id}"
     value = int.from_bytes(hashlib.sha256(payload.encode("utf-8")).digest()[:8], "big")
     return value % (2**31 - 1) or 1
@@ -128,6 +130,7 @@ def caveat_severity(
     if status != "caveat":
         raise ValueError(f"Unknown official MCMC status: {official_status}")
     metrics = (max_rhat, min_ess, min_bfmi, divergences, treedepth_saturated)
+    # Missing diagnostics cannot support a moderate caveat, even when no explicit failure was recorded.
     if any(value is None for value in metrics):
         return "caveat_severe"
     moderate = (
@@ -213,6 +216,7 @@ def release_scope_from_mapping(raw: Mapping[str, Any]) -> ReleaseScope:
             execution_cores=int(mcmc_raw.get("execution_cores", 1)),
         ),
     )
+    # Cross-field checks turn a readable JSON release file into an executable statistical contract.
     if scope.expected_elections != len(ELECTIONS):
         raise ValueError(
             f"expected_elections={scope.expected_elections}, registry contains {len(ELECTIONS)}"

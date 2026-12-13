@@ -35,6 +35,7 @@ def main() -> None:
     if sha256(SOURCE) != expected:
         raise RuntimeError("report PDF source hash mismatch")
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    # Put the verified PDF in place only after the copy completes.
     temporary = OUTPUT.with_suffix(".pdf.tmp")
     shutil.copy2(SOURCE, temporary)
     temporary.replace(OUTPUT)

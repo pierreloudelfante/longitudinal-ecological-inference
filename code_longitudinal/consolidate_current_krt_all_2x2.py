@@ -187,6 +187,7 @@ def consolidate(selection_policy: str = "initial_only") -> dict[str, object]:
         raise ValueError(f"unknown selection policy: {selection_policy}")
     OUTPUT_ROOT.mkdir(parents=True, exist_ok=True)
     scope = get_scope()
+    # Start with the fixed H0A and H1 runs; select the remaining runs under the requested policy.
     canonical_aggregate, canonical_commune = _canonical_h0a_h1()
     canonical_aggregate = scope.filter_frame(canonical_aggregate).copy()
     canonical_commune = scope.filter_frame(canonical_commune).copy()
