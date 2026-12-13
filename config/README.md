@@ -1,16 +1,5 @@
-# Configuration d'exécution
+# Configuration
 
-`run_settings.json` centralise les paramètres qui peuvent changer sans modifier le code : tailles et graine du panel, seuils de balance, tolérance comptable, paliers PyEI, budgets temps/mémoire, diagnostics MCMC, paramètres NLS et scénarios pilotes.
+[Run settings](run_settings.json) define the panel size and seed, balance and diagnostic thresholds, resource limits, estimator settings, and pilot scenarios. Probabilities and fractions use the 0–1 scale. Time limits are set in hours and converted to seconds by the code. The [study registry](../code_longitudinal/spec_registry.py) defines the elections and scenarios.
 
-Le registre des élections et la définition conceptuelle des scénarios restent dans `../code_longitudinal/spec_registry.py`, car ils sont validés comme du code et couverts par les tests.
-
-## Règles
-
-- Le format est JSON ; aucune dépendance YAML n'est nécessaire.
-- Les probabilités et fractions sont exprimées entre 0 et 1.
-- Les durées limites sont en heures dans la configuration, puis converties en secondes par le code.
-- Une modification de configuration change la configuration statistique du run et doit produire une nouvelle clé d'exécution.
-- Ne pas abaisser un seuil diagnostique pour rendre artificiellement un run acceptable.
-
-Les valeurs de production prévues sont quatre chaînes, 1 000 draws, 1 000 itérations de réglage et `target_accept=0.99`.
-
+The production defaults are four chains, 1,000 draws, 1,000 tuning iterations, and `target_accept=0.99`. A change in settings creates a new run key. Use the pinned settings when comparing with the archived results.

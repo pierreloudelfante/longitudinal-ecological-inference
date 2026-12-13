@@ -41,7 +41,7 @@ panel/
 
 # Raw archives are acquired and authenticated by the downloader
 DONNEES_BRUTES/*
-!DONNEES_BRUTES/LISEZ_MOI.txt
+!DONNEES_BRUTES/README.md
 
 # Temporary workspaces
 .codex_tmp/
