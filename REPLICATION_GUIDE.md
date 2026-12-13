@@ -1,5 +1,7 @@
 # Replication guide
 
+Use the complete portable v2.6 kit for all commands below. The public research tree presents selected source files for reading and review. The [frozen v2.6 source snapshot](https://github.com/pierreloudelfante/longitudinal-ecological-inference/tree/62d8c03e318b794e8dc044c979fc240cc57df2c7) records the full code, original file paths, and test suite.
+
 ## Scope and provenance
 
 This project studies 26 French elections from 1962 to 2022 on a fixed panel of 2,000 municipalities. The source project is `ARE/part2/longitudinal_2022`, historically prepared on branch `codex/finalisation-professeur-240` from commit `5b243c6b3b63f8cc4102182a65f9e88e714e1370`. The portable overlay was frozen on 8 October 2026.
