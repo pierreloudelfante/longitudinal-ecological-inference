@@ -264,6 +264,7 @@ def main() -> None:
     args = parser.parse_args()
     template = load_template(args.template_zip.resolve())
     artifact = json.loads(args.artifact.read_text(encoding="utf-8"))
+    # Embed the current result data in the same format expected by the portable HTML template.
     compact = json.dumps(artifact, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     payload = base64.b64encode(gzip.compress(compact, compresslevel=9, mtime=0)).decode("ascii")
     payload_wrapped = "\n".join(payload[index : index + 76] for index in range(0, len(payload), 76))
@@ -276,6 +277,7 @@ def main() -> None:
     )
     if payload_count != 1:
         raise AssertionError("portable artifact payload template was not replaced exactly once")
+    # Refresh the static report content used when the browser renders the PDF.
     fallback = render_fallback(artifact, args.figures.resolve())
     start = template.index('<main id="data-analytics-portable-fallback"')
     end = template.index("</main>", start) + len("</main>")

@@ -266,11 +266,13 @@ def main() -> None:
     args = parser.parse_args()
     output = args.output.resolve()
     catalog = pd.read_csv(SOURCE / "03_CATALOGUE_DENSITES.csv")
+    # The atlas needs one density for every method, election and scenario in the current scope.
     expected = {(method, election, scenario) for method in METHOD_LABELS for election, scenario in get_scope().pairs}
     actual = set(map(tuple, catalog[["method", "election_id", "scenario_id"]].astype(str).values))
     if len(catalog) != get_scope().density_count or actual != expected:
         raise AssertionError(f"expected exactly {get_scope().density_count} scoped density rows, got {len(catalog)}")
     integrated = copy_full_size(catalog, output)
+    # Keep full-size plots for inspection and build contact sheets for a quick overview.
     contact_sheets = 0
     for method in METHOD_LABELS:
         for scenario in SCENARIOS:

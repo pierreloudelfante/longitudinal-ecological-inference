@@ -19,6 +19,7 @@ foreach ($scenario in @('H0B', 'H0C', 'H2', 'H3', 'H4', 'H5', 'H6', 'H7')) {
     $left = [System.Drawing.Image]::FromFile($leftPath)
     $right = [System.Drawing.Image]::FromFile($rightPath)
     try {
+        # Align the two election plots at the same height and preserve each aspect ratio.
         $targetHeight = 900
         $gutter = 24
         $leftWidth = [int][Math]::Round($left.Width * $targetHeight / $left.Height)

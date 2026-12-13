@@ -101,6 +101,7 @@ def _validate_reference_seeds(manifest: dict, reference_contract: dict, krt_cont
         if pair in seeds or type(seed) is not int or not 0 < seed < 2**31:
             raise ValueError("Duplicate pair or invalid historical R seed: " + str(pair))
         seeds[pair] = seed
+    # Matching the KRT pair universe prevents an apparently complete R replay from silently covering a different scope.
     expected = {(row["election_id"], row["scenario_id"]) for row in krt_contract["entries"]}
     if len(seeds) != 240 or len(expected) != 240 or set(seeds) != expected:
         raise ValueError("Historical R seed contract must cover exactly all 240 pairs")
@@ -151,6 +152,7 @@ def _manifest_is_reusable(path: Path, input_csv: Path, scenario_id: str) -> bool
     except (OSError, json.JSONDecodeError):
         return False
     election_id = input_csv.name.split("__", maxsplit=1)[0]
+    # Status alone is not evidence of equivalence; seed, input bytes, scope, and required artifacts must all match.
     return bool(
         manifest.get("status") == "success"
         and int(manifest.get("n_communes", -1)) == 2000
@@ -166,6 +168,7 @@ def _manifest_is_reusable(path: Path, input_csv: Path, scenario_id: str) -> bool
 
 def _memory_snapshot() -> dict[str, float | bool]:
     memory = psutil.virtual_memory()
+    # Reserve the empirically expected R peak before launch to avoid swapping that can invalidate long MCMC runs.
     projected_available = memory.available - PREDICTED_R_PEAK_MB * 1024**2
     allowed = projected_available >= memory.total * (1.0 - MEMORY_LIMIT_FRACTION)
     return {
@@ -328,6 +331,7 @@ def run(*, scenarios: tuple[str, ...], force: bool = False, dry_run: bool = Fals
                         )
                     if completed.returncode != 0:
                         raise RuntimeError(f"R exit code {completed.returncode}")
+                # A zero exit code is accepted only after the R-side scientific manifest and outputs validate.
                 if _manifest_is_reusable(manifest_path, input_csv, scenario_id):
                     status = "success"
                 else:

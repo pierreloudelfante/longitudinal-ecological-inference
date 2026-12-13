@@ -7,6 +7,7 @@ import pandas as pd
 from .paths import OUTPUT_DIR, ensure_runtime_dirs
 
 
+# Stable column order is a cross-estimator data contract, allowing downstream consolidation without model-specific branching.
 LONGITUDINAL_COLUMNS = [
     "run_id",
     "run_key",
@@ -180,6 +181,7 @@ BETA_TRACE_INDEX_COLUMNS = [
 
 
 def empty_frame(columns: list[str]) -> pd.DataFrame:
+    # Declaring columns even for zero-row outputs preserves the public schema when a scenario is ineligible or a run stops early.
     return pd.DataFrame({column: pd.Series(dtype="object") for column in columns})
 
 
@@ -205,6 +207,7 @@ def initialize_output_schema() -> dict[str, Path]:
         csv_path = OUTPUT_DIR / f"{name}.csv"
         frame.to_csv(csv_path, index=False, encoding="utf-8-sig")
         paths[name] = csv_path
+        # High-volume numeric and latent tables receive Parquet mirrors; audit-oriented or variable-width tables remain lightweight CSVs.
         if name in {
             "longitudinal_estimates",
             "commune_latent_summaries",

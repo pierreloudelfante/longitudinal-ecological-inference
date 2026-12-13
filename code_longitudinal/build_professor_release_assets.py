@@ -332,6 +332,7 @@ def _contrast_three_methods_from_frames(
         "estimand", "estimate", "q025", "q975", "diagnostic_status",
         "election_family",
     ]
+    # Put each method on the same group-one minus group-two scale for comparison.
     krt = krt_agg.loc[krt_agg["estimand"].eq("b_1_minus_b_2")].copy()
     krt_rows = pd.DataFrame(
         {
@@ -400,6 +401,7 @@ def build_main_tables(expected_pairs: int | None = None) -> dict[str, int]:
     r_agg = pd.read_parquet(R_AGG)
     r_commune = pd.read_parquet(R_COMMUNE)
     nls = pd.read_parquet(NLS)
+    # Verify coverage at both geographic levels before writing the final tables.
     for frame in (krt_agg, krt_commune, r_agg, r_commune):
         assert_pair_scope(frame)
     assert_pair_scope(nls, nls=True)
@@ -921,6 +923,7 @@ def plot_trajectory(scenario: str, family: str, target_dir: Path, data: pd.DataF
 def build_figures() -> None:
     configure_plotting()
     all_contrasts = contrast_three_methods()
+    # Plot legislative and presidential trajectories separately so their dates stay comparable within each series.
     scenarios_all = ["H0A", "H0B", "H0C", "H1", "H2", "H3", "H4", "H5", "H6", "H7"]
     for scenario in scenarios_all:
         for family in ["legislative", "presidential"]:

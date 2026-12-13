@@ -25,6 +25,7 @@ have pair-dependent paths. The eight final table schemas are unchanged.
         ("legislative" if election.startswith("leg_") else "presidential", scenario)
         for election, scenario in pairs
     }
+    # Scale table row counts with the selected pairs while keeping the original schemas.
     rows = {
         "longitudinal_contrasts_krt_r_nls.parquet": 3 * scope.pair_count,
         "longitudinal_krt_aggregate.parquet": 3 * scope.pair_count,

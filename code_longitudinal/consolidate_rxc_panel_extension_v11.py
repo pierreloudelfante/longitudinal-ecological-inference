@@ -34,6 +34,7 @@ def _selected_runs(
     missing = sorted(required.difference(progress.columns))
     if missing:
         raise ValueError(f"extension progress missing columns: {missing}")
+    # Require one successful run per extension pair before combining these estimates with the baseline.
     observed_pairs = set(progress[["election_id", "scenario_id"]].itertuples(index=False, name=None))
     if len(progress) != len(expected_pairs) or observed_pairs != expected_pairs:
         raise ValueError(f"extension progress must contain exactly the {len(expected_pairs)} scoped unique pairs")

@@ -42,6 +42,8 @@ def _candidate_checks(
     max_smd: float,
     max_category_gap: float,
 ) -> tuple[bool, list[pd.DataFrame], dict[str, object]]:
+    # Check both the full draw and its first primary_size communes for balance.
+    # Each sample is compared with the sampling pool and the 2022 reference pool.
     scopes = {"master": candidate, "primary_2000": candidate.head(primary_size)}
     comparisons = {"sampling_universe": sampling_universe, "reference_2022": reference_universe}
     detail: list[pd.DataFrame] = []
@@ -71,6 +73,7 @@ def _draw_balanced_panel(
     max_category_gap: float,
 ) -> tuple[pd.DataFrame | None, pd.DataFrame, pd.DataFrame, dict[str, object]]:
     attempts: list[dict[str, object]] = []
+    # Consecutive seeds form a deterministic search; the first passing draw is reproducible.
     for attempt in range(max_attempts):
         seed = initial_seed + attempt
         order = np.random.default_rng(seed).permutation(len(sampling_universe))
@@ -118,6 +121,7 @@ def build_longitudinal_panel(settings_path: Path | None = None) -> dict[str, obj
         build_longitudinal_audit(settings_path)
     presence = pd.read_parquet(PRESENCE_PATH)
     reference = load_reference_universe(ELECTION_BY_ID["leg_2022_r1"])
+    # Strict membership means the unit passes the core admissibility rule at every election.
     per_unit = presence.groupby("unit_id", sort=False)["panel_core_admissible"].all()
     strict_ids = set(per_unit.index[per_unit].astype(str))
     strict_universe = reference.loc[reference["unit_id"].astype(str).isin(strict_ids)].copy()
@@ -127,6 +131,8 @@ def build_longitudinal_panel(settings_path: Path | None = None) -> dict[str, obj
     max_smd = float(panel_settings["max_abs_smd"])
     max_category_gap = float(panel_settings["max_abs_category_gap"])
 
+    # Prefer a nested draw of 3,000 communes that are eligible in every election.
+    # Switch to a smaller draw or the 2022 reference pool when coverage is too low.
     if len(strict_universe) >= 3000:
         initial_mode = "strict_nested_3000"
         master_size = int(panel_settings["master_panel_size"])
@@ -151,6 +157,7 @@ def build_longitudinal_panel(settings_path: Path | None = None) -> dict[str, obj
         max_category_gap=max_category_gap,
     )
     mode = initial_mode
+    # If no draw from the strict pool passes balance, retry in the 2022 reference pool.
     if candidate is None and initial_mode.startswith("strict"):
         mode = "master_2022_with_availability"
         candidate, balance, fallback_attempts, summaries = _draw_balanced_panel(
@@ -173,6 +180,7 @@ def build_longitudinal_panel(settings_path: Path | None = None) -> dict[str, obj
     if candidate is None:
         raise RuntimeError("no balanced longitudinal panel found within the configured attempt limit")
 
+    # The accepted seed and mode are embedded in the identifier to make selection provenance visible.
     accepted_seed = int(attempts.loc[attempts["accepted"].astype(bool), "seed"].iloc[-1])
     panel_id = f"{SPEC_VERSION}__{mode}__seed_{accepted_seed}"
     candidate.insert(1, "panel_id", panel_id)
@@ -217,6 +225,7 @@ def build_longitudinal_panel(settings_path: Path | None = None) -> dict[str, obj
         by_election.insert(0, "panel_id", panel_id)
     by_election.to_parquet(BALANCE_BY_ELECTION_PATH, index=False)
 
+    # This derivative isolates the all-election subset without changing the selected panel or its order.
     strict_subpanel = candidate.loc[candidate["unit_id"].astype(str).isin(strict_ids)].copy()
     strict_subpanel.to_parquet(STRICT_SUBPANEL_PATH, index=False)
     manifest = {
@@ -233,6 +242,7 @@ def build_longitudinal_panel(settings_path: Path | None = None) -> dict[str, obj
         "balance_summaries": summaries,
         "spec_version": SPEC_VERSION,
         "harmonization_version": HARMONIZATION_VERSION,
+        # Hashes bind the published panel to the audited presence ledger and its exact serialized bytes.
         "audit_sha256": file_sha256(PRESENCE_PATH),
         "panel_path": PANEL_PATH.relative_to(PANEL_DIR.parent).as_posix(),
         "panel_sha256": file_sha256(PANEL_PATH),

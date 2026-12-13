@@ -93,6 +93,7 @@ if (any(abs(frame$X__target_group - frame$N__target_group / frame$N_g) > 1e-12))
   stop("X__target_group is inconsistent with integer social counts")
 }
 
+# King EI uses the vote share and group share with the municipality total as context.
 work <- data.frame(
   unit_id = frame$unit_id,
   t = as.numeric(frame[[y_column]]) / as.numeric(frame$N_g),
@@ -168,6 +169,7 @@ weighted_draws <- function(draws, weights) {
   if (anyNA(weighted)) stop("positive-weight ei posterior draw is missing")
   colSums(weighted) / sum(weights)
 }
+# Weight each draw by its own group population before summarizing the difference.
 n1 <- as.numeric(frame$N__target_group)
 n2 <- as.numeric(frame$N__complement_group)
 beta1_aggregate <- weighted_draws(b1_draws, n1)

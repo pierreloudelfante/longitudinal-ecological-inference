@@ -57,6 +57,7 @@ def filter_truncated_normal_rows(
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     x = df[x_columns(scenario)[0]].astype(float)
     y = df[y_columns(scenario)[0]].astype(float) / df["N_g"].astype(float)
+    # Boundary margins collapse the tomography interval, so the continuous truncated-normal model has no support there.
     valid = x.gt(tolerance) & x.lt(1 - tolerance) & y.gt(tolerance) & y.lt(1 - tolerance)
     interior = valid.copy()
     if valid.any():
@@ -140,6 +141,7 @@ def diagnostic_status(diagnostics: dict[str, object], settings: dict[str, object
     ess_tail = finite("mcmc_min_ess_tail")
     saved_chains = finite("mcmc_chains_saved")
     ess = min(value for value in (ess_bulk, ess_tail) if value is not None) if any(value is not None for value in (ess_bulk, ess_tail)) else None
+    # Failure thresholds flag unreliable posterior simulation; missing multi-chain evidence remains a warning rather than a pass.
     if (
         (divergence_fraction is not None and divergence_fraction > float(settings["fail_divergence_fraction"]))
         or (rhat is not None and rhat > float(settings["fail_rhat"]))
@@ -575,6 +577,7 @@ def run_2x2(
             if model_key == "krt_beta_binomial"
             else y_counts.astype(float) / n.astype(float)
         )
+        # Identification is assessed before sampling so weak ecological variation remains visible even when the sampler converges.
         identification = assess_identification(x, y)
         write_json(handle.run_dir / "identification_diagnostics.json", identification)
         pd.DataFrame([{key: value for key, value in identification.items() if key != "design_singular_values"}]).to_csv(
@@ -634,6 +637,7 @@ def run_2x2(
         latent.to_parquet(handle.run_dir / "commune_latent_summaries.parquet", index=False)
         latent.to_csv(handle.run_dir / "commune_latent_summaries.csv", index=False, encoding="utf-8-sig")
 
+        # Group-specific population weights target people in each group, not an unweighted average of municipalities.
         aggregate_draws = aggregate_krt_draws_v2(
             trace,
             fit_frame[n_columns(scenario)[0]].astype(float).to_numpy(),
@@ -714,6 +718,7 @@ def run_2x2(
         for group_index, group in enumerate(scenario.social_groups):
             target_estimate = float(means[group_index])
             lower, upper = map(float, intervals[group_index])
+            # In a 2x2 table the second vote probability is the exact complement, including reversed interval endpoints.
             for vote, estimate, lo, hi in (
                 (scenario.vote_categories[0], target_estimate, lower, upper),
                 (scenario.vote_categories[1], 1 - target_estimate, 1 - upper, 1 - lower),

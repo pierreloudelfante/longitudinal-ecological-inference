@@ -307,6 +307,7 @@ def start_owned_process_tree(
                 [str(part) for part in command], cwd=cwd,
                 env=dict(environment) if environment is not None else None,
                 stdout=stdout, stderr=stderr, text=text,
+                # Suspend startup so Windows can assign ownership before any child runs.
                 creationflags=(subprocess.CREATE_NEW_PROCESS_GROUP | WINDOWS_CREATE_SUSPENDED),
             )
             owner.assign(process.pid)

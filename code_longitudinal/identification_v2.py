@@ -15,6 +15,7 @@ def tomography_bounds(group_fraction: Any, vote_fraction: Any) -> dict[str, np.n
     if np.any((x < 0) | (x > 1) | (y < 0) | (y > 1)):
         raise ValueError("fractions must lie in [0, 1]")
 
+    # These are the feasible Duncan-Davis bounds implied by y = x*b1 + (1-x)*b2; absent groups retain the uninformative [0, 1] range.
     b1_lower = np.zeros_like(x)
     b1_upper = np.ones_like(x)
     has_group1 = x > 0
@@ -40,6 +41,7 @@ def assess_identification(group_fraction: Any, vote_fraction: Any) -> dict[str, 
     x = np.asarray(group_fraction, dtype=float)
     bounds = tomography_bounds(x, vote_fraction)
     max_width = np.maximum(bounds["b1_width"], bounds["b2_width"])
+    # Variation in group shares supplies ecological leverage; a constant share makes the two latent group columns rank deficient.
     design = np.column_stack([x, 1.0 - x])
     singular = np.linalg.svd(design, compute_uv=False)
     rank = int(np.linalg.matrix_rank(design))
@@ -59,6 +61,7 @@ def assess_identification(group_fraction: Any, vote_fraction: Any) -> dict[str, 
         "share_max_bound_width_gt_0_8": float(np.mean(max_width > 0.8)),
         "share_boundary_group_fraction": float(np.mean((x == 0) | (x == 1))),
     }
+    # Rank and share variation are structural gates, while wide tomography bounds warrant caution rather than a false claim of identification.
     reasons: list[str] = []
     if rank < 2 or metrics["group_fraction_sd"] < 0.02:
         status = "fail"

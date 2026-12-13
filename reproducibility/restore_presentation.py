@@ -34,6 +34,7 @@ def main() -> None:
     if sha256(SOURCE) != manifest["source_sha256"]:
         raise RuntimeError("presentation source hash mismatch")
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    # Put the verified slide deck in place only after the copy completes.
     temporary = OUTPUT.with_suffix(".pptx.tmp")
     shutil.copy2(SOURCE, temporary)
     temporary.replace(OUTPUT)

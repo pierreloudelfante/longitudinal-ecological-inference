@@ -53,6 +53,7 @@ effective_sample_size <- function(weights) {
 }
 
 period_balanced_weights <- function(frame, weight_column = NULL) {
+  # Give each period the same total weight when choosing a shared smoothing bandwidth.
   balanced <- numeric(nrow(frame))
   for (year in years) {
     selected <- frame$year == year
@@ -71,6 +72,7 @@ regularized_covariance <- function(values, weights) {
   covariance <- (covariance + t(covariance)) / 2
   decomposition <- eigen(covariance, symmetric = TRUE)
   ceiling <- max(max(decomposition$values), 1e-8)
+  # Keep the covariance matrix invertible when the estimates nearly lie on a line.
   eigenvalues <- pmax(decomposition$values, max(ceiling * 1e-6, 1e-10))
   decomposition$vectors %*% diag(eigenvalues, nrow = 2L) %*% t(decomposition$vectors)
 }

@@ -129,6 +129,7 @@ def _successful_runs(panel_id: str) -> list[tuple[Path, dict[str, object]]]:
             continue
         preparation = manifest.get("preparation_manifest", {})
         preparation_output = preparation.get("output") if isinstance(preparation, dict) else None
+        # A success manifest is reusable only while its exact prepared input still exists.
         if not preparation_output or not _recorded_path(preparation_output).exists():
             continue
         runs.append((manifest_path.parent, manifest))
@@ -184,6 +185,7 @@ def _krt_success_index(
         parameters = manifest["parameters"]
         if str(parameters.get("model_key", manifest.get("model_key", ""))) != "krt_beta_binomial":
             continue
+        # Resume requires the complete statistical contract, not merely the same election and scenario labels.
         contract = (
             int(parameters.get("draws", -1)) == draws
             and int(parameters.get("tune", -1)) == tune
@@ -356,6 +358,7 @@ def run_krt_longitudinal(
     if str(panel_manifest.get("panel_sha256", "")) != scope.panel_sha256:
         raise AssertionError("runtime panel hash differs from release configuration")
     selected = _filtered_plan(plan, election_id=election_id, scenario_ids=scenario_ids)
+    # Pair-specific deterministic seeds make parallel scheduling irrelevant to the posterior stream assigned to each fit.
     random_seed_by_pair = {
         (str(item.election_id), str(item.scenario_id)): stable_run_seed(
             base_seed=effective_base_seed,

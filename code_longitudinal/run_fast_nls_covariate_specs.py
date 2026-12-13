@@ -54,6 +54,7 @@ def stable_seed(*parts: str) -> int:
 
 def standardize(values: pd.Series, *, winsorize: bool = True) -> tuple[np.ndarray, dict[str, float]]:
     x = pd.to_numeric(values, errors="coerce").astype(float)
+    # Winsorization limits leverage from a few extreme municipalities; recording the cut points keeps coefficients interpretable.
     if winsorize:
         lower = float(x.quantile(0.01))
         upper = float(x.quantile(0.99))
@@ -148,6 +149,7 @@ def load_scope(expected_pairs: int | None = None) -> list[dict[str, object]]:
 
 
 def build_covariate_lookup(scope: list[dict[str, object]]) -> dict[str, pd.DataFrame]:
+    # Build one election-level lookup so every scenario for that election uses identical covariate values and imputations.
     by_election: dict[str, list[pd.DataFrame]] = {}
     desired = ["unit_id", "vbbm", "revenue", "capital", "foreign_share"]
     for row in scope:
@@ -218,6 +220,7 @@ def fit_pair_spec(
 
     spec_label, builder = SPECS[spec_id]
     z, terms, transform = builder(fit_frame)
+    # Constant terms are unidentified within a pair and must be removed before optimizing the logit coefficients.
     varying = np.nanstd(z, axis=0) > 1e-12
     if not np.all(varying):
         dropped_terms = [term for term, keep in zip(terms, varying, strict=True) if not keep]
@@ -249,6 +252,7 @@ def fit_pair_spec(
     max_prediction_difference = max(
         (float(item["max_abs_prediction_difference_from_best"]) for item in starts), default=float("nan")
     )
+    # Rank, conditioning, and agreement across starts distinguish numerical convergence from a stable ecological solution.
     if not bool(best.success) or not np.isfinite(float(best.cost)):
         diagnostic_status = "fail"
     elif rank < best.x.size or not np.isfinite(condition) or condition > 1e8 or max_prediction_difference > 0.05:
@@ -261,6 +265,7 @@ def fit_pair_spec(
     year = int(election_id.split("_")[1])
     round_number = int(election_id.rsplit("r", 1)[1])
     estimate_rows = []
+    # Report both group probabilities and their contrast because the contrast is the substantive between-group comparison.
     for estimand, estimate in [
         ("b_1", aggregates[0, 0]),
         ("b_2", aggregates[1, 0]),

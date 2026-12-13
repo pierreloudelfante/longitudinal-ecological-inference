@@ -53,6 +53,7 @@ def write_failure_report(root: Path, state_dir: Path, error: BaseException, *,
                              "message": "Recu illisible : " + str(exc), "classification": "receipt_invalid",
                              "next_action": "Ne pas modifier le recu; transmettre les journaux a l'auteur."})
     scope = _scope(state_dir)
+    # Prefer a recovery command recorded for this specific run over a reconstructed command.
     commands, commands_are_exact = _commands(scope)
     payload = {
         "schema_version": "professor_failure_handoff_v1", "status": "failed_or_interrupted",

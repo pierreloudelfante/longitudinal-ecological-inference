@@ -70,6 +70,7 @@ def _prepared_frame(run_dir: Path, manifest: dict[str, Any]) -> pd.DataFrame:
 
 def build_krt_commune(runs: list[tuple[Path, dict[str, Any]]], panel: pd.DataFrame) -> pd.DataFrame:
     frames: list[pd.DataFrame] = []
+    # Attach geography from the study panel using the stable municipality identifier.
     geography = panel[["unit_id", "department"]].drop_duplicates("unit_id")
     for run_dir, manifest in runs:
         if _manifest_value(manifest, "model_key") != "krt_beta_binomial":
@@ -149,6 +150,7 @@ def build_krt_aggregate(runs: list[tuple[Path, dict[str, Any]]]) -> pd.DataFrame
         if not summary_path.exists() or not latent_path.exists():
             continue
         summary = pd.read_csv(summary_path)
+        # Use the research estimate weighted by each group's population across municipalities.
         summary = summary.loc[summary["aggregation_method"].eq("group_specific_population_v2")]
         latent = pd.read_parquet(latent_path)
         election_id = str(_manifest_value(manifest, "election_id"))

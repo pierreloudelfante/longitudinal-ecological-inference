@@ -72,6 +72,7 @@ def group_weighted_draws(
     if np.any((values < 0) | (values > 1)):
         raise ValueError("KRT beta draws must lie in [0, 1]")
 
+    # Aggregate each posterior draw before summarizing so between-draw uncertainty is propagated into the final interval.
     values_last = np.moveaxis(values, axis, -1)
     return np.sum(values_last * weights, axis=-1) / float(weights.sum())
 
@@ -102,6 +103,7 @@ def _weight_data_array(beta: xr.DataArray, weights: Any, unit_dim: str) -> xr.Da
         if weight_dim != unit_dim:
             weights = weights.rename({weight_dim: unit_dim})
         _validated_weights(weights.values, expected_size)
+        # Exact coordinate alignment prevents a plausible-looking result built from silently permuted municipalities.
         if unit_dim in beta.coords and unit_dim in weights.coords:
             try:
                 _, weights = xr.align(beta, weights, join="exact", copy=False)
@@ -162,6 +164,7 @@ def aggregate_krt_draws_v2(
     if missing:
         raise ValueError(f"posterior is missing required variables: {', '.join(missing)}")
 
+    # Each latent group uses its own population denominator; total-population weights are retained only as an audit comparison.
     corrected: dict[str, xr.DataArray] = {}
     for beta_name, weights in (("b_1", b1_weights), ("b_2", b2_weights)):
         beta = posterior[beta_name]
@@ -297,6 +300,7 @@ def aggregate_krt_trace_files_v2(
         raise ValueError(f"latent summaries are missing columns: {', '.join(missing)}")
     if "unit_id" in latent and latent["unit_id"].astype(str).duplicated().any():
         raise ValueError("latent summaries contain duplicate unit_id values")
+    # Historical traces are positional, so sample rank is the only defensible guard against a row-order mismatch.
     if "sample_rank" in latent:
         ranks = pd.to_numeric(latent["sample_rank"], errors="raise")
         if ranks.duplicated().any() or not ranks.is_monotonic_increasing:

@@ -270,10 +270,12 @@ def audit_trace(
         draws = int(posterior.sizes.get("draw", 0))
         variable_rows = _variable_metrics(posterior) if chains >= 2 and draws >= 4 else []
 
+    # Trace-level convergence is governed by the worst posterior coordinate, so a well-mixed average cannot hide one unstable parameter.
     block_rows = _block_metrics(variable_rows)
     max_rhat = _maximum(variable_rows, "max_rhat")
     min_ess_bulk = _minimum(variable_rows, "min_ess_bulk")
     min_ess_tail = _minimum(variable_rows, "min_ess_tail")
+    # Partial diagnostic coverage is treated as unavailable because missing cells could be precisely the poorly identified ones.
     all_rhat_available = bool(variable_rows) and all(
         int(row["n_rhat_finite"]) == int(row["n_parameters"]) for row in variable_rows
     )
@@ -444,6 +446,7 @@ def audit_trace(
             )
         )
 
+    # The most severe criterion becomes the single official verdict; diagnostics are safeguards, not votes that can offset one another.
     mcmc_status = max(criteria, key=lambda row: _SEVERITY[str(row["status"])])["status"]
     reasons = [str(row["reason"]) for row in criteria if row["status"] != "pass" and row["reason"]]
     eligible = (

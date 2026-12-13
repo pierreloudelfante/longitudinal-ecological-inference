@@ -54,6 +54,7 @@ def validate_selection(selection: pd.DataFrame, scope: ReleaseScope) -> pd.DataF
         raise AssertionError(
             f"canonical selection has {len(selected)} scoped rows, expected {scope.expected_krt_pairs}"
         )
+    # Each published estimate must point to a single selected fit for its election and scenario.
     if selected[["election_id", "scenario_id"]].duplicated().any():
         raise AssertionError("canonical selection contains duplicate election-scenario pairs")
     if set(selected["scenario_id"].astype(str)) != set(scope.krt_scenarios):
@@ -66,6 +67,7 @@ def validate_selection(selection: pd.DataFrame, scope: ReleaseScope) -> pd.DataF
 def migrate_public_schema(source_root: Path, candidate_root: Path, scope: ReleaseScope) -> dict[str, Any]:
     source_commune = pd.read_parquet(_result_path(source_root, "longitudinal_krt_commune.parquet"))
     commune = pd.read_parquet(_result_path(candidate_root, "longitudinal_krt_commune.parquet"))
+    # Standardize released field names in the candidate table while retaining the source for comparison.
     rename = {}
     if "revenue" in commune.columns:
         rename["revenue"] = "revenue_ratio"

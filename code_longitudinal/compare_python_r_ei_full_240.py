@@ -45,6 +45,7 @@ def _assert_pair_coverage(frame: pd.DataFrame, *, label: str) -> None:
         raise AssertionError(f"{label} pair coverage differs: missing={sorted(expected - pairs)}, unexpected={sorted(pairs - expected)}")
 
 
+# Compare methods only after confirming they cover the same election and scenario pairs.
 def _build_aggregate_comparison() -> pd.DataFrame:
     expected_pairs = get_scope().pair_count
     python = pd.read_parquet(PYTHON_AGGREGATE)
@@ -131,6 +132,7 @@ def _build_commune_summary() -> pd.DataFrame:
     r_ei = pd.read_parquet(R_COMMUNE)
     _assert_pair_coverage(python, label="Python commune")
     _assert_pair_coverage(r_ei, label="R commune")
+    # Match individual municipalities within the same panel, election and scenario.
     keys = ["panel_id", "election_id", "scenario_id", "unit_id"]
     python_columns = keys + [
         "run_id",

@@ -27,6 +27,7 @@ EXPECTED_BY_SCENARIO = {
 
 def audit() -> dict[str, object]:
     OUTPUT_ROOT.mkdir(parents=True, exist_ok=True)
+    # The frozen panel hash is the trust anchor for every downstream row-order check.
     if file_sha256(PANEL_PATH) != EXPECTED_PANEL_SHA256:
         raise AssertionError("panel SHA-256 mismatch")
     panel = pd.read_parquet(
@@ -39,6 +40,7 @@ def audit() -> dict[str, object]:
         raise AssertionError("panel does not contain exactly 2,000 unique unit_id")
 
     rows: list[dict[str, object]] = []
+    # Fixed per-scenario counts make both missing and accidentally duplicated preparations visible.
     for scenario_id, expected in EXPECTED_BY_SCENARIO.items():
         paths = sorted(
             (OUTPUT_DIR / "model_ready").glob(
@@ -50,6 +52,7 @@ def audit() -> dict[str, object]:
         for path in paths:
             frame = pd.read_parquet(path)
             csv_path = path.with_suffix(".csv")
+            # Column prefixes encode the two social cells, their shares, and the two political cells.
             y_columns = [column for column in frame if column.startswith("Y__")]
             n_columns = [column for column in frame if column.startswith("N__")]
             x_columns = [column for column in frame if column.startswith("X__")]
@@ -73,6 +76,7 @@ def audit() -> dict[str, object]:
             nonnegative = bool(
                 finite_counts and (frame[count_columns].to_numpy(float) >= 0).all()
             )
+            # Closure gaps test the accounting identities required by a valid 2x2 ecological table.
             social_gap = (
                 float((frame[n_columns].sum(axis=1) - frame["N_g"]).abs().max())
                 if partition_columns_valid and not missing else np.nan
@@ -102,6 +106,7 @@ def audit() -> dict[str, object]:
             )
             csv_scientific_equivalent = False
             csv_max_abs_numeric_gap = np.nan
+            # CSV is accepted as a portable mirror only when it preserves identifiers, order, and numbers.
             if csv_path.is_file() and partition_columns_valid and not missing:
                 csv_frame = pd.read_csv(csv_path, dtype={"unit_id": "string"})
                 scientific_columns = ["unit_id", "N_g", *n_columns, *x_columns, *y_columns]
@@ -116,6 +121,7 @@ def audit() -> dict[str, object]:
                         and np.isfinite(csv_numeric).all()
                         and csv_max_abs_numeric_gap <= 1e-12
                     )
+            # Readiness is deliberately conjunctive: no individual integrity check is advisory.
             valid = bool(
                 len(frame) == 2000
                 and unit_ids == panel_ids
@@ -159,6 +165,7 @@ def audit() -> dict[str, object]:
                 }
             )
     audit_frame = pd.DataFrame(rows).sort_values(["scenario_id", "election_id"])
+    # Persist pair-level evidence before raising, so a failed audit remains diagnosable.
     audit_frame.to_csv(AUDIT_PATH, index=False, encoding="utf-8-sig")
     invalid = audit_frame.loc[~audit_frame["valid"]]
     result = {

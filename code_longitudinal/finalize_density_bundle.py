@@ -86,6 +86,7 @@ def main() -> None:
         raise FileNotFoundError("density generation outputs are incomplete")
     rows = read_catalog()
     scope = get_scope()
+    # Compare catalogue keys as well as totals to detect substituted or duplicate plots.
     expected = {(method, election, scenario) for method in ("krt_python", "r_eipack") for election, scenario in scope.pairs}
     actual = {(row["method"], row["election_id"], row["scenario_id"]) for row in rows}
     if len(rows) != scope.density_count or actual != expected:
@@ -100,6 +101,7 @@ def main() -> None:
     shutil.copy2(ROOT / "code_longitudinal" / "export_density_pair_inputs.py", reproduction / "export_density_pair_inputs.py")
     shutil.copy2(ROOT / "r_replication" / "generate_all_pair_density_figures.R", reproduction / "generate_all_pair_density_figures.R")
 
+    # Check that the files listed in the catalogue exist before packaging the figures.
     errors: list[str] = []
     sizes: list[int] = []
     for row in rows:

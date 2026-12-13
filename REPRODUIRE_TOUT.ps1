@@ -185,6 +185,7 @@ try {
     if ($env:OS -ne "Windows_NT" -or $nativeArchitecture -ne "AMD64") {
         throw "Plateforme non prise en charge: Windows x86-64 (AMD64) est requis; observe: OS=$($env:OS), architecture=$nativeArchitecture."
     }
+    # Plan mode reads the study contract and exits before preparing the execution environment.
     if ($PlanSeulement) {
         $planArguments = @("-m", "reproducibility.replication_complete", "plan", "--scope", $replicationScope)
         if ($PythonExe) { Invoke-External $PythonExe $planArguments }
@@ -200,6 +201,7 @@ try {
     if (-not $PythonExe) {
         $projectEnvironment = Join-Path $PSScriptRoot ".venv-reproduction"
         $PythonExe = Join-Path $projectEnvironment "Scripts\python.exe"
+        # A creation marker distinguishes an interrupted setup from an environment ready to reuse.
         $creationMarker = Join-Path $projectEnvironment ".creation-in-progress"
         $existingStatus = $null
         if ((Test-Path -LiteralPath $PythonExe) -and -not (Test-Path -LiteralPath $creationMarker)) {

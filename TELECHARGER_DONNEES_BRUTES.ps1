@@ -93,6 +93,7 @@ foreach ($source in $sources) {
         throw "Archive absente : attendu $($candidatePaths -join ' ou ')"
     }
 
+    # Publish the downloaded archive under its final name only after the size and hash match.
     $temporaryPath = "$finalPath.telechargement-$PID.part"
     if (Test-Path -LiteralPath $temporaryPath) {
         Remove-Item -LiteralPath $temporaryPath -Force

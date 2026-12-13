@@ -33,6 +33,7 @@ def _load_manifest(run_id: str) -> tuple[Path, dict[str, Any]]:
 
 
 def _selected_krt_runs(selection_path: Path, scope: ReleaseScope) -> list[tuple[Path, dict[str, Any]]]:
+    # Follow the explicit selection table and verify each selected run against its manifest.
     selection = validate_selection(pd.read_csv(selection_path, dtype="string"), scope)
     runs: list[tuple[Path, dict[str, Any]]] = []
     for row in selection.itertuples(index=False):

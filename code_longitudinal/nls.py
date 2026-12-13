@@ -40,6 +40,7 @@ def probabilities(
 ) -> tuple[np.ndarray, np.ndarray]:
     x = np.asarray(x, dtype=float)
     design = design_from_covariates(z, x.shape[0])
+    # The final vote category is the zero-logit reference, which identifies the model and makes every group-specific row sum to one.
     coefficients = unpack_params(params, x.shape[1], n_outcomes, design.shape[1])
     eta = np.einsum("ip,rcp->irc", design, coefficients)
     eta_full = np.concatenate([eta, np.zeros((x.shape[0], x.shape[1], 1))], axis=2)
@@ -117,6 +118,7 @@ def fit_nls(
     n_regressors = data.z.shape[1] + 1
     n_parameters = data.x.shape[1] * (data.t.shape[1] - 1) * n_regressors
     rng = np.random.default_rng(random_seed)
+    # Ecological NLS can have local minima, so an empirical start, a neutral start, and seeded random starts probe solution stability.
     starts = [strata_start(data.x, data.t, data.z, n_start_strata), np.zeros(n_parameters)]
     starts.extend(rng.normal(0.0, start_scale, n_parameters) for _ in range(n_starts - 2))
     fits: list[OptimizeResult] = []
@@ -187,6 +189,7 @@ def sandwich_standard_errors(params: np.ndarray, data: NLSData) -> tuple[np.ndar
         score_i = -2.0 * jac_i.T @ residual[i]
         meat += np.outer(score_i, score_i)
         bread += 2.0 * jac_i.T @ jac_i
+    # Pseudoinverses keep weak designs auditable; the reported ranks and condition numbers reveal when uncertainty is not well determined.
     meat_inv = np.linalg.pinv(meat)
     info = bread.T @ meat_inv @ bread
     covariance = np.linalg.pinv(info)
@@ -205,6 +208,7 @@ def sandwich_standard_errors(params: np.ndarray, data: NLSData) -> tuple[np.ndar
 
 
 def aggregate_probabilities(x: np.ndarray, n: np.ndarray, pi: np.ndarray) -> np.ndarray:
+    # Aggregate group probabilities use group population counts, not an unweighted mean of municipality-level probabilities.
     numerator = (n[:, None, None] * x[:, :, None] * pi).sum(axis=0)
     denominator = (n[:, None] * x).sum(axis=0)[:, None]
     return np.divide(numerator, denominator, out=np.full_like(numerator, np.nan), where=denominator > 0)

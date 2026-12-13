@@ -49,6 +49,7 @@ def main() -> None:
         shutil.rmtree(CANDIDATE)
     CANDIDATE.mkdir(parents=True)
 
+    # Assemble the portable source bundle and leave local caches and prior verification reports out.
     for source in sorted(path for path in SOURCE.rglob("*") if path.is_file()):
         if "__pycache__" in source.parts or source.suffix.lower() in {".pyc", ".tmp"}:
             continue

@@ -17,6 +17,7 @@ for (index in seq_len(nrow(lock$packages))) {
   package <- lock$packages$package[[index]]
   version <- lock$packages$version[[index]]
   current <- if (package %in% rownames(installed)) installed[package, "Version"] else NA_character_
+  # Repair deviations from the lock while leaving packages already at the pinned version in place.
   if (is.na(current) || current != version) {
     message(sprintf("Installation de %s %s", package, version))
     remotes::install_version(

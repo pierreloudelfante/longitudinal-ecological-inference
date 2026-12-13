@@ -62,6 +62,7 @@ def _valid_python_manifest(path: Path) -> dict[str, Any] | None:
     return manifest
 
 
+# Keep the most recent valid fit per election and scenario for provisional comparisons.
 def _latest_python_runs() -> dict[tuple[str, str], tuple[Path, dict[str, Any]]]:
     matches: dict[tuple[str, str], tuple[Path, dict[str, Any]]] = {}
     for manifest_path in RUNS_DIR.glob("*/manifest.json"):
