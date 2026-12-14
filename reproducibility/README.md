@@ -11,6 +11,8 @@ Use the [replication guide](../REPLICATION_GUIDE.md) and the complete portable v
 
 ## Technical checks
 
+The [script index](../code_longitudinal/README.md#setup-and-execution) explains the setup and recovery tools. The [test index](../tests/README.md) lists the checks for each part of the workflow.
+
 Run these commands from the complete kit after setting up the pinned environment.
 
 ```powershell
@@ -20,7 +22,7 @@ python -m unittest discover -s reproducibility/tests_v2 -v
 python -m pytest -q tests/test_nls.py
 ```
 
-The orchestration tests use substitutes for expensive estimators. The NLS tests use synthetic data. To compare a results ZIP already produced by the workflow:
+The orchestration tests use substitutes for expensive estimators. The NLS tests use synthetic data. Use the following command to compare an existing results ZIP with the reference archive.
 
 ```powershell
 python -m reproducibility.replication_complete certify --reference-results .\longitudinal_2000_results.zip --candidate-results .\deliverables\longitudinal_2000_results_recalcules.zip
