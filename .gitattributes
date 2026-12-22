@@ -1,8 +1,6 @@
-# The frozen v2.6 source tree is authenticated byte for byte by
-# reproducibility/contract_v2/CHANGEMENTS_FICHIERS.csv. Preserve package bytes.
+# Preserve source and reference bytes in every checkout.
 * -text
-
-# Repository-only metadata uses a conventional LF representation.
 .gitattributes text eol=lf
 .gitignore text eol=lf
-README.md text eol=lf
+*.md text eol=lf
+run.ps1 text eol=lf

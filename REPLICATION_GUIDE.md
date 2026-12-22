@@ -1,42 +1,53 @@
 # Replication guide
 
+Use [run.ps1](run.ps1) from the GitHub download and point it to the **extracted portable v2.6 kit**. The kit contains the original code, filenames and R library. The [source map](replication/reference/source_paths.csv) shows where each analysis file sits on GitHub.
+
 ## Obtain the replication materials
 
-Obtain both v2.6 ZIP files from the Dropbox delivery under `Part2/00_CURRENT`. Use a fresh extraction of the portable kit in a local folder with write access. Keep the reference results ZIP next to the main script.
+The two ZIP files are distributed separately through Dropbox under `Part2/00_CURRENT`. Access to that delivery is required. Download the GitHub repository as well, or use a local checkout of `main`.
 
 | Archive | Bytes | SHA-256 |
 | --- | ---: | --- |
 | `longitudinal_2000_reproduction_complete_PORTABLE_CERTIFICATION.zip` | 31,008,043 | `37948ed0862d63c206481bb61aa68234717644b4512ef2629fdf5ccc9caf65fc` |
 | `longitudinal_2000_results.zip` | 143,246,075 | `a5c0978e822e2276c7607764cfa74dd6ece8f135f2af1d290a8a880202cd5b79` |
 
-Use the portable ZIP for execution. It includes the Windows R package library and the original file layout. [Source provenance](SOURCE_PROVENANCE.md)
+Verify the downloads against the hashes above. Extract the portable kit into a fresh, writable local folder. Place `longitudinal_2000_results.zip` beside the original scripts in that folder and leave it compressed. Keep the GitHub checkout separate.
 
 ## Requirements
 
 - Windows x86-64, Python **3.12.10** with `py.exe` and `pip`, and R **4.6.0**.
-- Edge or Chrome for PDF output. Internet access to PyPI for initial Python setup.
+- Edge or Chrome for PDF output. Internet access for the data downloads and initial Python setup.
 - 16 GB RAM, with at least 5 GiB available, and 50 GiB of free disk space.
 
-The main script creates a local Python environment from the [Python dependency list](reproducibility/requirements-python312.lock.txt), with `mistune==3.3.4` for the report. The kit includes the [pinned R package library](R_REQUIREMENTS.md).
+See the [Python and R requirements](replication/environment/README.md) for package versions.
 
 ## Run the workflow
 
-From the extracted kit, acquire the 31 source archives, check the setup, and then run all 17 stages. Wait for the setup check to succeed before starting step 3. Run one command at a time in each extraction.
+Open Windows PowerShell in the **GitHub repository root**. Replace the example path with the folder containing the two original PowerShell scripts. Run each line separately and proceed only after it succeeds.
 
 ```powershell
-# 1. Acquire and verify the source archives
-powershell -ExecutionPolicy Bypass -File .\TELECHARGER_DONNEES_BRUTES.ps1
+$kit = 'D:\Study\kit'
 
-# 2. Check the setup without estimation
-powershell -ExecutionPolicy Bypass -File .\REPRODUIRE_TOUT.ps1 -PreflightSeulement -ExigerRessourcesRecommandees -MinimumFreeDiskGB 50 -MinimumAvailableMemoryGB 5
+# Inspect the plan without estimating models
+powershell -NoProfile -ExecutionPolicy Bypass -File .\run.ps1 -Kit $kit -Action Plan
 
-# 3. Run all stages and compare results
-powershell -ExecutionPolicy Bypass -File .\REPRODUIRE_TOUT.ps1 -ExigerRessourcesRecommandees -MinimumFreeDiskGB 50 -MinimumAvailableMemoryGB 5
+# Download and verify the 31 source archives
+powershell -NoProfile -ExecutionPolicy Bypass -File .\run.ps1 -Kit $kit -Action Download
+
+# Check the environment, inputs and resources
+powershell -NoProfile -ExecutionPolicy Bypass -File .\run.ps1 -Kit $kit -Action Check
+
+# Run the 17 stages and compare results
+powershell -NoProfile -ExecutionPolicy Bypass -File .\run.ps1 -Kit $kit -Action Run
 ```
 
-The [data availability notes](PIPELINE.md#data) list the sources. Keep the archive ZIPs compressed. For data elsewhere, add `-DossierDonneesBrutes "D:\Data\Cage_Piketty"` to steps 2 and 3. Use `-RscriptExe` to set the R executable if needed.
+The default action is `Plan`. The script checks the hashes of both original entry scripts before passing control to the kit. The kit records its progress and results in its own folder.
+
+For a separate [data directory](data/README.md), append `-DataPath 'D:\Study\data'` to Download, Check and Run. To specify R, append `-Rscript 'C:\Program Files\R\R-4.6.0\bin\Rscript.exe'` to Check and Run. The original kit also supports its [original commands](https://github.com/pierreloudelfante/longitudinal-ecological-inference/blob/d275642de156f8548a9bfefeff4fddcdd55b3b00/REPLICATION_GUIDE.md#run-the-workflow).
 
 ## Outputs and recovery
+
+All locations below are relative to the extracted kit.
 
 | Item | Location |
 | --- | --- |
@@ -49,8 +60,8 @@ The [outputs map](PIPELINE.md#outputs) links results to the producing code. To r
 
 ## Verification status
 
-The [comparison rules](reproducibility/contract_v2/certification_policy_v1.json) distinguish exact file matches from numerical agreement within preset tolerances. Completed checks cover file integrity, tests, a clean-environment setup check, and limited model reruns. A complete independent rerun of all 610 outputs after the final fix remains uncertified. [Release evidence](reproducibility/contract_v2/V26_PACKAGE_METADATA.json)
+The [comparison rules](replication/reference/comparison_rules.json) distinguish exact file matches from numerical agreement within preset tolerances. Completed checks cover file integrity, tests, a clean-environment setup check, and limited model reruns. A complete independent rerun of all 610 outputs after the final fix remains uncertified. [Release evidence](replication/reference/verification_status.json)
 
 ## Developer checks
 
-Run tests that check the complete file inventory from the full v2.6 kit. The orchestration tests use substitutes for expensive estimators. The NLS tests use synthetic data. [Test instructions](reproducibility/README.md)
+The [test index](tests/README.md) explains how to check the public sources and which tests need the original kit. The [technical checks](replication/README.md#technical-checks) cover the kit itself.
