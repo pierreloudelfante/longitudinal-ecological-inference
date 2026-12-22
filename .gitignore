@@ -33,15 +33,22 @@ env/
 .runtime/
 work/
 output/
-outputs/
+/outputs/*
+!/outputs/report/
+!/outputs/presentation/
+/outputs/report/*
+!/outputs/report/study.pdf
+/outputs/presentation/*
+!/outputs/presentation/slides.pptx
 deliverables/
 figures/
 JOURNAUX_REPRODUCTION/
 panel/
 
 # Raw archives are acquired and authenticated by the downloader
-DONNEES_BRUTES/*
-!DONNEES_BRUTES/README.md
+/data/*
+!/data/README.md
+DONNEES_BRUTES/
 
 # Temporary workspaces
 .codex_tmp/

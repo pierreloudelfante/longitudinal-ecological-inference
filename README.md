@@ -1,16 +1,19 @@
 # Longitudinal Ecological Inference in France
 
-This study estimates group-level voting behaviour from aggregate results for 26 French elections (1962–2022) on a fixed panel of 2,000 municipalities. It compares the King–Rosen–Tanner (KRT) model in Python, King’s ecological inference (EI) model in R and nonlinear least squares (NLS).
+This study estimates group-level voting behaviour from aggregate results for 26 French elections (1962–2022) on a fixed panel of 2,000 municipalities. It compares the King–Rosen–Tanner model in Python, King’s ecological inference model in R and nonlinear least squares.
 
-**[Research pipeline](PIPELINE.md)** · [Data sources](PIPELINE.md#data) → [17 stages](PIPELINE.md#code) → [Tables and figures](PIPELINE.md#outputs)
+**[Research pipeline](PIPELINE.md)** · [Source data](data/README.md) → [17 stages](PIPELINE.md#code) → [Tables and figures](PIPELINE.md#outputs)
 
-| Research task | Guide |
+| Research task | Where to start |
 | --- | --- |
-| Read the findings | [Study report (PDF)](reproducibility/report/RAPPORT_LONGITUDINAL.source.pdf) |
-| Find a script | [Script index](code_longitudinal/README.md) · [Panel selection](code_longitudinal/README.md#panel-and-model-inputs) · [Estimation](code_longitudinal/README.md#estimation) · [Reporting](code_longitudinal/README.md#reporting) |
+| Read the findings | [Study report (PDF)](outputs/report/study.pdf) · [Slides (PowerPoint)](outputs/presentation/slides.pptx) |
+| Find a script | [Script index](code/README.md) · [Python](code/python) · [R](code/r) |
+| Inspect the study design | [Elections and scenarios](code/python/preparation/spec_registry.py) · [Settings](config/README.md) |
 | Reproduce the results | [Replication guide](REPLICATION_GUIDE.md) · [Run commands](REPLICATION_GUIDE.md#run-the-workflow) |
-| Review the checks | [Test index](tests/README.md) · [Verification status](REPLICATION_GUIDE.md#verification-status) |
+| Check the evidence | [Reference files](replication/reference/README.md) · [Tests](tests/README.md) · [Verification status](REPLICATION_GUIDE.md#verification-status) |
 
-Use `main` to read the code and the complete portable v2.6 kit to run it. The [v2.6 archive](https://github.com/pierreloudelfante/longitudinal-ecological-inference/tree/archive/v2.6-replication) preserves the original source tree and tests. A complete independent rerun of all 610 outputs after the final fix remains uncertified. [Source provenance](SOURCE_PROVENANCE.md)
+For replication, use [run.ps1](run.ps1) with the separate **portable v2.6 kit**. GitHub groups the source files by task. The kit keeps their original paths and software environment. A full independent rerun of all 610 outputs after the final fix remains uncertified.
 
-Pierre-Lou Delfante · Source data retain their providers' terms. The repository has no open-source software licence.
+[Previous layout](https://github.com/pierreloudelfante/longitudinal-ecological-inference/tree/archive/before-reorganization) · [Frozen v2.6 source](https://github.com/pierreloudelfante/longitudinal-ecological-inference/tree/archive/v2.6-replication) · [All branches](https://github.com/pierreloudelfante/longitudinal-ecological-inference/branches)
+
+Pierre-Lou Delfante · Source data retain their providers’ terms. The repository has no open-source software licence.
