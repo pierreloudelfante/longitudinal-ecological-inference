@@ -9,7 +9,7 @@ This study estimates group-level voting behaviour from aggregate results for 26 
 | Read the findings | [Study report (PDF)](outputs/report/study.pdf) · [Slides (PowerPoint)](outputs/presentation/slides.pptx) |
 | Find a script | [Script index](code/README.md) · [Python](code/python) · [R](code/r) |
 | Inspect the study design | [Elections and scenarios](code/python/preparation/spec_registry.py) · [Settings](config/README.md) |
-| Reproduce the results | [Replication guide](REPLICATION_GUIDE.md) · [Run commands](REPLICATION_GUIDE.md#run-the-workflow) |
+| Reproduce the results | [Replication guide](REPLICATION_GUIDE.md) · [How the launcher works](replication/README.md#how-the-launcher-works) · [Run commands](REPLICATION_GUIDE.md#run-the-workflow) |
 | Check the evidence | [Reference files](replication/reference/README.md) · [Tests](tests/README.md) · [Verification status](REPLICATION_GUIDE.md#verification-status) |
 
 For replication, use [run.ps1](run.ps1) with the separate **portable v2.6 kit**. GitHub groups the source files by task. The kit keeps their original paths and software environment. A full independent rerun of all 610 outputs after the final fix remains uncertified.
