@@ -17,7 +17,7 @@ Verify the downloads against the hashes above. Extract the portable kit into a f
 
 - Windows x86-64, Python **3.12.10** with `py.exe` and `pip`, and R **4.6.0**.
 - Edge or Chrome for PDF output. Internet access for the data downloads and initial Python setup.
-- 16 GB RAM, with at least 5 GiB available, and 50 GiB of free disk space.
+- 50 GiB of free disk space and at least 15 GiB of physical RAM as reported by Windows. By default, the [memory check](replication/workflow/pipeline.py#L244-L265) requires the greater of 5 GiB or 20% of total RAM plus 1 GiB to be available.
 
 See the [Python and R requirements](replication/environment/README.md) for package versions.
 
@@ -41,7 +41,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\run.ps1 -Kit $kit -Action 
 powershell -NoProfile -ExecutionPolicy Bypass -File .\run.ps1 -Kit $kit -Action Run
 ```
 
-The default action is `Plan`. The script checks the hashes of both original entry scripts before passing control to the kit. The kit records its progress and results in its own folder.
+The default action is `Plan`. Only `Run` estimates models. `Check` may create a local Python environment and install dependencies. See [how the launcher works](replication/README.md#how-the-launcher-works) for each action and its output.
 
 For a separate [data directory](data/README.md), append `-DataPath 'D:\Study\data'` to Download, Check and Run. To specify R, append `-Rscript 'C:\Program Files\R\R-4.6.0\bin\Rscript.exe'` to Check and Run. The original kit also supports its [original commands](https://github.com/pierreloudelfante/longitudinal-ecological-inference/blob/d275642de156f8548a9bfefeff4fddcdd55b3b00/REPLICATION_GUIDE.md#run-the-workflow).
 
@@ -56,7 +56,7 @@ All locations below are relative to the extracted kit.
 | Run progress | `.runtime/replication_v2/state.json` |
 | Failure summary | `JOURNAUX_REPRODUCTION/DERNIER_ECHEC.txt` and its JSON companion |
 
-The [outputs map](PIPELINE.md#outputs) links results to the producing code. To resume an interrupted run, use the same command, extraction, and inputs after the previous processes have stopped. If the failure summary calls for a retry, fix the cause and use the command it records. Start from a fresh extraction if the code or inputs change. [Detailed v2.6 instructions](https://github.com/pierreloudelfante/longitudinal-ecological-inference/blob/62d8c03e318b794e8dc044c979fc240cc57df2c7/COMMENCER_ICI.md)
+The [outputs map](PIPELINE.md#outputs) links results to the producing code. For an interruption, wait until the previous processes have stopped, then repeat `Run` from the GitHub root with the same extraction and inputs. If the failure summary calls for an explicit retry, fix the cause and run the command it records **from the extracted kit root**. Start from a fresh extraction if the code or inputs change. [Detailed v2.6 instructions](https://github.com/pierreloudelfante/longitudinal-ecological-inference/blob/62d8c03e318b794e8dc044c979fc240cc57df2c7/COMMENCER_ICI.md)
 
 ## Verification status
 
